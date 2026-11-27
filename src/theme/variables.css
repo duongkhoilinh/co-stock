@@ -24,8 +24,8 @@
   --ql-radius: 20px;
   --ql-radius-sm: 14px;
 
-  --ql-font-body: "Roboto", "Helvetica Neue", sans-serif;
-  --ql-font-mono: "Roboto Mono", "Roboto", monospace;
+  --ql-font-body: "Be Vietnam Pro", "Segoe UI", sans-serif;
+  --ql-font-mono: "IBM Plex Mono", "Be Vietnam Pro", monospace;
 
   --f7-theme-color: #006d5b;
   --f7-theme-color-rgb: 0, 109, 91;
@@ -92,9 +92,23 @@ body {
   background: var(--f7-page-bg-color) !important;
 }
 
+.page {
+  overflow: hidden !important;
+}
+
 .page-content {
   background: var(--f7-page-bg-color);
-  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.page.page-with-navbar .page-content,
+.page.page-with-navbar-large .page-content {
+  padding-top: calc(var(--f7-navbar-height) + var(--f7-safe-area-top, 0px)) !important;
+}
+
+.page.page-with-toolbar-bottom .page-content {
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .page-previous {
@@ -117,7 +131,8 @@ body::-webkit-scrollbar,
   display: none;
 }
 
-/* —— Navbar: back left · title center · actions right —— */
+/* —— Navbar: always stuck to top while page content scrolls —— */
+.page > .navbar,
 .navbar,
 .navbar.ql-navbar {
   --f7-navbar-bg-color: var(--ql-surface);
@@ -125,7 +140,15 @@ body::-webkit-scrollbar,
   --f7-navbar-text-color: var(--ql-ink);
   --f7-glass-bg-color: transparent;
   --f7-glass-shadow: none;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  transform: none !important;
   background: var(--ql-surface) !important;
+  z-index: 500 !important;
 }
 
 .navbar .navbar-bg {
@@ -220,6 +243,15 @@ body::-webkit-scrollbar,
   background: rgb(20 32 28 / 8%) !important;
 }
 
+.navbar a.ql-nav-btn--danger,
+.navbar a.ql-nav-btn--danger .icon {
+  color: var(--ql-danger) !important;
+}
+
+.navbar a.ql-nav-btn--danger:active {
+  background: color-mix(in srgb, var(--ql-danger) 12%, transparent) !important;
+}
+
 .navbar .left .link .icon,
 .navbar .right .link .icon,
 .navbar a.ql-nav-btn .icon,
@@ -232,38 +264,87 @@ body::-webkit-scrollbar,
   background: none !important;
 }
 
-/* —— Bottom tabbar (always docked to viewport bottom) —— */
+/* —— Bottom tabbar (floating dock + sliding pill) —— */
 .ql-tabbar.toolbar,
 .ql-tabbar.toolbar-bottom,
 .toolbar.ql-tabbar {
-  --f7-toolbar-bg-color: var(--f7-toolbar-bg-color);
-  --f7-toolbar-height: 64px;
-  --f7-tabbar-labels-height: 64px;
-  --f7-tabbar-icons-height: 64px;
+  --f7-toolbar-height: 56px;
+  --f7-tabbar-labels-height: 56px;
+  --f7-tabbar-icons-height: 56px;
   position: fixed !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
   top: auto !important;
-  width: 100% !important;
-  height: auto !important;
-  min-height: 64px;
-  padding-top: 0 !important;
-  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  width: auto !important;
+  height: 56px !important;
+  min-height: 56px;
+  padding: 0 !important;
   margin: 0 !important;
   transform: none !important;
   overflow: visible !important;
-  background: var(--f7-toolbar-bg-color) !important;
-  border-top: 1px solid var(--ql-border) !important;
-  box-shadow: 0 -6px 20px rgb(28 36 34 / 4%);
+  background: color-mix(in srgb, var(--ql-sheet-bg) 88%, transparent) !important;
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid color-mix(in srgb, var(--ql-border) 80%, transparent) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    0 10px 28px rgb(20 32 28 / 10%),
+    0 2px 8px rgb(20 32 28 / 6%);
   z-index: 9000 !important;
 }
 
+html.dark .ql-tabbar.toolbar,
+html[data-theme='dark'] .ql-tabbar.toolbar {
+  background: color-mix(in srgb, var(--ql-sheet-bg) 82%, transparent) !important;
+  box-shadow:
+    0 12px 30px rgb(0 0 0 / 35%),
+    0 2px 8px rgb(0 0 0 / 25%);
+}
+
 .ql-tabbar .toolbar-inner {
-  height: 64px !important;
-  min-height: 64px !important;
+  position: relative !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  padding: 6px !important;
   overflow: visible !important;
   align-items: stretch;
+  gap: 0;
+}
+
+.ql-tabbar__indicator {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  height: calc(100% - 12px);
+  border-radius: 14px;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--ql-brand-soft-2) 92%, white),
+    var(--ql-brand-soft)
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ql-brand) 12%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+
+.ql-tabbar__indicator.is-ready {
+  opacity: 1;
+}
+
+html.dark .ql-tabbar__indicator,
+html[data-theme='dark'] .ql-tabbar__indicator {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--ql-brand) 28%, transparent),
+    color-mix(in srgb, var(--ql-brand) 16%, transparent)
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ql-brand) 28%, transparent);
 }
 
 .ql-tabbar.ql-tabbar--hidden,
@@ -273,19 +354,30 @@ body.ql-no-tabbar .ql-tabbar {
   visibility: hidden !important;
 }
 
-.ql-tabbar .tab-link {
+.ql-tabbar .tab-link,
+.ql-tabbar .ql-tabbar__link {
+  position: relative;
+  z-index: 1;
   height: 100%;
-  padding: 8px 4px 6px;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.15;
+  padding: 0;
   color: var(--f7-tabbar-link-inactive-color);
   overflow: visible !important;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  border-radius: 14px;
+  transition:
+    color 0.25s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ql-tabbar .tabbar-label {
+  display: none !important;
+}
+
+.ql-tabbar .tab-link:active {
+  transform: scale(0.96);
 }
 
 .ql-tabbar .tab-link-active {
@@ -294,28 +386,39 @@ body.ql-no-tabbar .ql-tabbar {
 }
 
 .ql-tabbar .icon {
-  width: 24px;
-  height: 24px;
-  font-size: 22px;
-  line-height: 24px;
+  width: 20px;
+  height: 20px;
+  font-size: 19px;
+  line-height: 20px;
   margin: 0 !important;
-  opacity: 1 !important;
+  opacity: 0.72 !important;
   overflow: visible !important;
   flex-shrink: 0;
+  transition:
+    transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity 0.25s ease;
 }
 
 .ql-tabbar .tab-link .icon {
   color: inherit;
 }
 
-.ql-tabbar .tabbar-label {
-  overflow: visible;
-  white-space: nowrap;
+.ql-tabbar .tab-link-active .icon {
+  opacity: 1 !important;
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ql-tabbar__indicator,
+  .ql-tabbar .tab-link,
+  .ql-tabbar .icon {
+    transition: none !important;
+  }
 }
 
 /* —— Layout —— */
 .ql-page-shell {
-  padding: 8px 20px 12px;
+  padding: 8px 16px 12px;
 }
 
 .ql-hero {
@@ -370,13 +473,22 @@ body.ql-no-tabbar .ql-tabbar {
   font-size: 0.88rem;
 }
 
+/* —— In-content sticky headers (home greet, custom page headers) —— */
+.ql-page-header,
+.ql-greet {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--f7-page-bg-color);
+}
+
 /* —— Greeting / home header —— */
 .ql-greet {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px 6px;
+  padding: 16px 20px 10px;
 }
 
 .ql-greet__copy {
@@ -596,33 +708,60 @@ a.ql-add-btn.link {
   align-items: center;
   gap: 10px;
   margin: 0 16px 14px;
-  padding: 0 14px;
+  padding: 0 12px 0 14px;
   height: 48px;
   border-radius: 16px;
   background: var(--ql-sheet-bg);
   box-shadow: var(--ql-shadow-sm);
   border: 1px solid var(--ql-border-strong);
+  box-sizing: border-box;
 }
 
-.ql-search-field .icon {
+.ql-search-field > .icon {
   color: var(--ql-ink-muted);
   font-size: 18px;
-  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  pointer-events: none;
 }
 
 .ql-search-field input {
-  flex: 1;
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
-  border: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
   outline: none;
-  background: transparent;
-  color: var(--ql-ink);
-  font: inherit;
+  box-shadow: none;
+  background: transparent !important;
+  color: var(--ql-ink) !important;
+  -webkit-text-fill-color: var(--ql-ink);
+  caret-color: var(--ql-ink);
+  font-family: inherit;
   font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.35;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .ql-search-field input::placeholder {
   color: #8a9692;
+  -webkit-text-fill-color: #8a9692;
+  opacity: 1;
+}
+
+/* Hide native WebKit search chrome (was centering an X and hiding typed text) */
+.ql-search-field input::-webkit-search-decoration,
+.ql-search-field input::-webkit-search-cancel-button,
+.ql-search-field input::-webkit-search-results-button,
+.ql-search-field input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
 }
 
 .ql-search-field__clear {
@@ -630,10 +769,22 @@ a.ql-add-btn.link {
   border: none;
   background: transparent;
   padding: 0;
+  margin: 0;
+  width: 28px;
+  height: 28px;
   color: #9aa5a1;
   cursor: pointer;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.ql-search-field__clear .icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: inherit;
 }
 
 .ql-search {
@@ -987,7 +1138,7 @@ html.dark .ql-item__meta {
 
 /* —— Detail —— */
 .ql-detail {
-  padding: 8px 20px 24px;
+  padding: 8px 16px 24px;
   max-width: 560px;
   margin: 0 auto;
 }
@@ -1013,7 +1164,7 @@ html.dark .ql-item__meta {
 
 /* Photo capture on form */
 .ql-photo {
-  margin: 8px 16px 14px;
+  margin: 8px 0 14px;
   padding: 14px;
   border: 1px solid var(--ql-border);
   border-radius: 16px;
@@ -1097,12 +1248,170 @@ html.dark .ql-item__meta {
   font-weight: 600;
 }
 
+/* AI detection review (edit mode) */
+.ql-detect-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ql-detect-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: rgb(10 16 14 / 45%);
+  cursor: pointer;
+}
+
+.ql-detect-modal__sheet {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 520px);
+  max-height: min(78vh, 640px);
+  overflow: auto;
+  margin: 0;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 22px 22px 0 0;
+  background: var(--ql-sheet-bg);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 18%);
+}
+
+.ql-detect-modal__kicker {
+  margin: 0 0 4px;
+  color: var(--ql-brand);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ql-detect-modal__title {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ql-ink);
+}
+
+.ql-detect-modal__hint {
+  margin: 0 0 14px;
+  color: var(--ql-ink-muted);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.ql-detect-modal__list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ql-detect-modal__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 12px;
+  border: 1px solid var(--ql-border);
+  border-radius: 14px;
+  background: var(--ql-surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ql-detect-modal__row.is-on {
+  border-color: color-mix(in srgb, var(--ql-brand) 45%, var(--ql-border));
+  background: color-mix(in srgb, var(--ql-brand-soft) 70%, var(--ql-sheet-bg));
+}
+
+.ql-detect-modal__check {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ql-border-strong);
+  background: var(--ql-sheet-bg);
+  color: var(--ql-brand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ql-detect-modal__row.is-on .ql-detect-modal__check {
+  border-color: var(--ql-brand);
+  background: var(--ql-brand);
+  color: #fff;
+}
+
+.ql-detect-modal__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ql-detect-modal__copy strong {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ql-ink);
+}
+
+.ql-detect-modal__diff {
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--ql-ink-muted);
+  word-break: break-word;
+}
+
+.ql-detect-modal__old {
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+
+.ql-detect-modal__new {
+  color: var(--ql-brand-deep);
+  font-weight: 650;
+}
+
+html[data-theme='dark'] .ql-detect-modal__new,
+html.dark .ql-detect-modal__new {
+  color: var(--ql-brand);
+}
+
+.ql-detect-modal__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.ql-detect-modal__actions .button {
+  flex: 1 1 0;
+  margin: 0;
+  width: 0;
+  min-width: 0;
+}
+
+.ql-detail-head .ql-chip-row {
+  margin: 0 0 14px;
+}
+
 .ql-loan-banner {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin: 0 0 14px;
   padding: 18px 18px;
   border-radius: var(--ql-radius);
   background: linear-gradient(145deg, #0a8a74, #006d5b 60%, #005447);
@@ -1173,21 +1482,6 @@ html.dark .ql-item__meta {
   font-weight: 600;
 }
 
-.ql-tag-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ql-tag {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--ql-brand-soft);
-  color: var(--ql-brand);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 /* —— Sticky actions —— */
 .ql-sticky-footer {
   --f7-toolbar-bg-color: var(--ql-sheet-bg);
@@ -1238,7 +1532,7 @@ html.dark .ql-item__meta {
 }
 
 .ql-form-error {
-  margin: 0 20px 12px;
+  margin: 0 0 12px;
   color: var(--ql-danger);
   font-size: 0.9rem;
   font-weight: 600;
@@ -1246,11 +1540,13 @@ html.dark .ql-item__meta {
 
 /* Form / detail: bottom action toolbar (tabbar hidden on these pages) */
 .ql-form-page .page-content {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .ql-form-page--tall .page-content {
-  padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: calc(220px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .ql-form {
@@ -1260,7 +1556,7 @@ html.dark .ql-item__meta {
 /* Clear bordered fields */
 .ql-form-list.list,
 .list.ql-form-list {
-  margin: 0 16px 8px !important;
+  margin: 0 0 8px !important;
   background: transparent !important;
 }
 
@@ -1405,40 +1701,96 @@ html.dark .ql-item__meta {
   font-weight: 500;
 }
 
+.page > .toolbar.ql-form-toolbar,
 .ql-form-toolbar.toolbar,
-.toolbar.ql-form-toolbar {
+.toolbar.ql-form-toolbar,
+.toolbar-bottom.ql-form-toolbar {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  top: auto !important;
+  width: 100% !important;
   height: auto !important;
-  min-height: 64px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  min-height: calc(44px + 32px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  transform: none !important;
+  overflow: visible !important;
   background: var(--ql-surface) !important;
-  border-top: 1px solid var(--ql-border);
+  border-top: 1px solid var(--ql-border) !important;
   box-shadow: 0 -8px 24px rgb(28 36 34 / 6%);
-  z-index: 7000 !important;
+  z-index: 10000 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  display: block !important;
+  pointer-events: auto !important;
 }
 
 .ql-form-toolbar .toolbar-inner {
-  display: block;
-  height: auto;
-  padding: 0;
-  align-items: stretch;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  align-items: stretch !important;
+  justify-content: center;
+  overflow: visible !important;
 }
 
 .ql-form-toolbar--stack .toolbar-inner {
-  display: grid;
-  gap: 8px;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  align-items: stretch !important;
+}
+
+.ql-form-toolbar__row {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 10px;
+  width: 100% !important;
+  align-items: stretch;
+  box-sizing: border-box;
 }
 
 .ql-form-toolbar .button,
 .ql-form-footer__btn {
-  width: 100%;
-  margin: 0;
-  height: 48px;
-  font-weight: 700;
-  font-size: 1rem;
+  display: flex !important;
+  width: auto !important;
+  max-width: none !important;
+  flex: 0 0 auto;
+  margin: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  font-weight: 650;
+  font-size: 0.95rem;
+  box-sizing: border-box !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.ql-form-toolbar--stack .button,
+.ql-form-toolbar--stack .ql-form-footer__btn {
+  margin: 0 !important;
+  width: 100% !important;
+}
+
+.ql-form-toolbar--stack .ql-form-toolbar__row > .button {
+  flex: 1 1 0 !important;
+  width: 0 !important; /* equal columns in a flex row */
+  min-width: 0 !important;
+  margin: 0 !important;
 }
 
 .ql-form-toolbar .button-outline {
   --f7-button-border-color: var(--ql-brand);
+  --f7-button-border-width: 1.5px;
   color: var(--ql-brand);
   background: var(--ql-sheet-bg);
 }
@@ -1525,4 +1877,416 @@ html[data-theme='dark'] .ql-loan-banner:not(.ql-loan-banner--free),
 html.dark .ql-loan-banner:not(.ql-loan-banner--free) {
   background: linear-gradient(145deg, #0f766e, #115e59 60%, #134e4a);
   box-shadow: 0 14px 28px rgb(0 0 0 / 35%);
+}
+
+/* —— Garden care (tab chăm vườn) —— */
+.ql-garden {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px 16px calc(28px + var(--f7-tabbar-icons-height, 56px) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ql-garden-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 18px 18px;
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(45 212 191 / 18%), transparent 55%),
+    linear-gradient(155deg, #0d3d34 0%, #0a5c4c 48%, #0f766e 100%);
+  color: #f3fffb;
+  box-shadow: 0 16px 32px rgb(0 80 64 / 28%);
+}
+
+.ql-garden-hero__eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.ql-garden-hero__title {
+  margin: 0 0 8px;
+  font-size: 1.55rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.ql-garden-hero__lead {
+  margin: 0 0 16px;
+  max-width: 34ch;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  opacity: 0.88;
+}
+
+.ql-garden-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ql-garden-hero__actions .button {
+  margin: 0;
+}
+
+.ql-garden-hero__actions .button-outline {
+  --f7-button-border-color: rgb(255 255 255 / 45%);
+  color: #fff;
+  background: rgb(255 255 255 / 8%);
+}
+
+.ql-garden-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.ql-garden-section__head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--ql-ink);
+}
+
+.ql-garden-section__meta {
+  color: var(--ql-ink-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ql-garden-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 18px;
+  text-align: center;
+  border-radius: 18px;
+  border: 1px dashed var(--ql-border-strong);
+  background: var(--ql-sheet-bg);
+  color: var(--ql-ink-muted);
+}
+
+.ql-garden-empty--soft {
+  border-style: solid;
+  border-color: var(--ql-border);
+}
+
+.ql-garden-empty .icon {
+  font-size: 28px;
+  color: var(--ql-brand);
+  margin-bottom: 4px;
+}
+
+.ql-garden-empty strong {
+  color: var(--ql-ink);
+  font-size: 1rem;
+}
+
+.ql-garden-empty p {
+  margin: 0;
+  max-width: 32ch;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.ql-garden-task-list,
+.ql-garden-plant-list,
+.ql-garden-note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ql-garden-task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-sheet-bg);
+  box-shadow: var(--ql-shadow-sm);
+}
+
+.ql-garden-task__icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--ql-brand-soft);
+  color: var(--ql-brand);
+}
+
+.ql-garden-task__icon[data-kind='mow'] {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.ql-garden-task__icon[data-kind='water'] {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+html[data-theme='dark'] .ql-garden-task__icon[data-kind='mow'],
+html.dark .ql-garden-task__icon[data-kind='mow'] {
+  background: rgb(16 185 129 / 16%);
+  color: #34d399;
+}
+
+html[data-theme='dark'] .ql-garden-task__icon[data-kind='water'],
+html.dark .ql-garden-task__icon[data-kind='water'] {
+  background: rgb(56 189 248 / 16%);
+  color: #7dd3fc;
+}
+
+.ql-garden-task__copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ql-garden-task__copy strong {
+  font-size: 0.95rem;
+  color: var(--ql-ink);
+}
+
+.ql-garden-task__copy span {
+  font-size: 0.8rem;
+  color: var(--ql-ink-muted);
+}
+
+.ql-garden-task .button {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.ql-garden-mow {
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-sheet-bg);
+  box-shadow: var(--ql-shadow-sm);
+}
+
+.ql-garden-mow.is-due {
+  border-color: color-mix(in srgb, var(--ql-brand) 40%, var(--ql-border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ql-brand-soft) 55%, var(--ql-sheet-bg)), var(--ql-sheet-bg));
+}
+
+.ql-garden-mow__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ql-garden-mow__label {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ql-brand);
+}
+
+.ql-garden-mow__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--ql-ink);
+}
+
+.ql-garden-mow__badge {
+  appearance: none;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-surface);
+  color: var(--ql-ink-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ql-garden-mow__meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.ql-garden-mow__meta div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ql-surface);
+}
+
+.ql-garden-mow__meta dt {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  color: var(--ql-ink-muted);
+  font-weight: 600;
+}
+
+.ql-garden-mow__meta dd {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ql-ink);
+}
+
+.ql-garden-mow__note {
+  margin: 0 0 14px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ql-ink-muted);
+}
+
+.ql-garden-mow__actions .button {
+  width: 100%;
+  margin: 0;
+}
+
+.ql-garden-plant {
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-sheet-bg);
+  box-shadow: var(--ql-shadow-sm);
+}
+
+.ql-garden-plant.is-due {
+  border-color: color-mix(in srgb, #d97706 35%, var(--ql-border));
+}
+
+.ql-garden-plant__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ql-garden-plant__kind {
+  margin: 0 0 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ql-brand);
+}
+
+.ql-garden-plant__head h3 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: var(--ql-ink);
+}
+
+.ql-garden-plant__spot {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ql-ink-muted);
+}
+
+.ql-garden-plant__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+  color: var(--ql-ink-muted);
+}
+
+.ql-garden-plant__stats strong {
+  color: var(--ql-ink);
+}
+
+.ql-garden-plant__tip {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ql-surface);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ql-ink-muted);
+}
+
+.ql-garden-plant__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ql-garden-plant__actions .button {
+  margin: 0;
+}
+
+.ql-garden-note {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-sheet-bg);
+}
+
+.ql-garden-note__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.ql-garden-note__head h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 750;
+  color: var(--ql-ink);
+}
+
+.ql-garden-note__head time {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--ql-ink-muted);
+}
+
+.ql-garden-note__plant {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--ql-brand);
+}
+
+.ql-garden-note__body {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ql-ink-muted);
+  white-space: pre-wrap;
+}
+
+.ql-garden-note .ql-text-danger {
+  padding: 0;
+  font-size: 0.82rem;
 }

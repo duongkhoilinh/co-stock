@@ -3,7 +3,7 @@ import { Page, List, ListInput, Button, Toolbar, f7 } from 'framework7-react';
 import { AppNavbar } from '../components/AppNavbar';
 import { useCatalog } from '../data/CatalogContext';
 import type { Category } from '../types/catalog';
-import { hideAppTabbar, showAppTabbar } from '../utils/tabbar';
+import { hideAppTabbar } from '../utils/tabbar';
 
 export function CategoriesPage() {
   const {
@@ -86,12 +86,11 @@ export function CategoriesPage() {
       name="categories"
       className="ql-form-page"
       onPageBeforeIn={hideAppTabbar}
-      onPageBeforeOut={showAppTabbar}
-      onPageBeforeRemove={showAppTabbar}
+      onPageAfterIn={hideAppTabbar}
     >
-      <AppNavbar title="Danh mục" back backHref="/stats/" />
+      <AppNavbar slot="fixed" title="Danh mục" back backHref="/stats/" />
 
-      <Toolbar bottom className="ql-form-toolbar">
+      <Toolbar bottom slot="fixed" className="ql-form-toolbar">
         <Button fill large round className="ql-form-footer__btn" disabled={saving} onClick={() => {
           const formEl = document.getElementById('category-form') as HTMLFormElement | null;
           formEl?.requestSubmit();

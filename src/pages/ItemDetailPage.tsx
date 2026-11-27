@@ -2,6 +2,7 @@ import {
   Page,
   Button,
   Toolbar,
+  Link,
   f7,
 } from 'framework7-react';
 import type { Router } from 'framework7/types';
@@ -9,7 +10,7 @@ import { AppNavbar } from '../components/AppNavbar';
 import { ItemStatusRowDetail } from '../components/StatusBadge';
 import { useInventory } from '../data/InventoryContext';
 import { locationKindLabel } from '../utils/labels';
-import { hideAppTabbar, showAppTabbar } from '../utils/tabbar';
+import { hideAppTabbar } from '../utils/tabbar';
 
 interface Props {
   f7route: Router.Route;
@@ -65,10 +66,9 @@ export function ItemDetailPage({ f7route, f7router }: Props) {
       <Page
         name="item-missing"
         onPageBeforeIn={hideAppTabbar}
-        onPageBeforeOut={showAppTabbar}
-        onPageBeforeRemove={showAppTabbar}
+        onPageAfterIn={hideAppTabbar}
       >
-        <AppNavbar title="Chi tiết" back />
+        <AppNavbar slot="fixed" title="Chi tiết" back />
         <div className="ql-page-shell">
           <h1 className="ql-detail-title">Món đã bị xóa</h1>
           <p className="ql-page-intro">Quay lại kho để tiếp tục.</p>
@@ -85,42 +85,54 @@ export function ItemDetailPage({ f7route, f7router }: Props) {
       name="item-detail"
       className="ql-form-page ql-form-page--tall"
       onPageBeforeIn={hideAppTabbar}
-      onPageBeforeOut={showAppTabbar}
-      onPageBeforeRemove={showAppTabbar}
+      onPageAfterIn={hideAppTabbar}
     >
-      <AppNavbar title="Chi tiết" back />
+      <AppNavbar
+        slot="fixed"
+        title="Chi tiết"
+        back
+        backHref={backTab}
+        right={
+          <Link
+            iconOnly
+            iconF7="trash"
+            className="ql-nav-btn ql-nav-btn--danger"
+            aria-label="Xóa thiết bị"
+            onClick={confirmDelete}
+          />
+        }
+      />
 
-      <Toolbar bottom className="ql-form-toolbar ql-form-toolbar--stack">
-        {item.availability === 'borrowed' ? (
-          <Button
-            fill
-            large
-            round
-            onClick={() => {
-              void (async () => {
-                try {
-                  await setBorrowStatus(item.id, 'available');
-                } catch (err) {
-                  f7.dialog.alert(
-                    err instanceof Error ? err.message : 'Không cập nhật được trên Supabase.',
-                  );
-                }
-              })();
-            }}
-          >
-            Đánh dấu đã trả
+      <Toolbar bottom slot="fixed" className="ql-form-toolbar ql-form-toolbar--stack">
+        <div className="ql-form-toolbar__row">
+          {item.availability === 'borrowed' ? (
+            <Button
+              fill
+              large
+              round
+              onClick={() => {
+                void (async () => {
+                  try {
+                    await setBorrowStatus(item.id, 'available');
+                  } catch (err) {
+                    f7.dialog.alert(
+                      err instanceof Error ? err.message : 'Không cập nhật được trên Supabase.',
+                    );
+                  }
+                })();
+              }}
+            >
+              Đánh dấu đã trả
+            </Button>
+          ) : (
+            <Button fill large round onClick={askBorrow}>
+              Cho mượn
+            </Button>
+          )}
+          <Button outline large round href={`/item/${item.id}/edit/`}>
+            Chỉnh sửa
           </Button>
-        ) : (
-          <Button fill large round onClick={askBorrow}>
-            Cho mượn
-          </Button>
-        )}
-        <Button outline large round href={`/item/${item.id}/edit/`}>
-          Chỉnh sửa
-        </Button>
-        <button type="button" className="ql-text-danger" onClick={confirmDelete}>
-          Xóa thiết bị
-        </button>
+        </div>
       </Toolbar>
 
       <div className="ql-detail">
@@ -173,18 +185,6 @@ export function ItemDetailPage({ f7route, f7router }: Props) {
             <div className="ql-sheet__row ql-sheet__row--stack">
               <span>Ghi chú</span>
               <strong>{item.notes}</strong>
-            </div>
-          ) : null}
-          {item.tags.length > 0 ? (
-            <div className="ql-sheet__row ql-sheet__row--stack">
-              <span>Tags</span>
-              <div className="ql-tag-row">
-                {item.tags.map((tag) => (
-                  <span key={tag} className="ql-tag">
-                    {tag}
-                  </span>
-                ))}
-              </div>
             </div>
           ) : null}
         </section>

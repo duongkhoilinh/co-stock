@@ -7,9 +7,15 @@ import {
   Toggle,
   Button,
   Toolbar,
+  f7,
 } from 'framework7-react';
 import type { Router } from 'framework7/types';
 import { AppNavbar } from '../components/AppNavbar';
+import {
+  DetectionReviewModal,
+  type DetectionFieldKey,
+  type DetectionProposal,
+} from '../components/DetectionReviewModal';
 import { FormSelect } from '../components/FormSelect';
 import { PhotoCapture } from '../components/PhotoCapture';
 import { useCatalog } from '../data/CatalogContext';
@@ -24,8 +30,8 @@ import type {
   LocationKind,
 } from '../types/inventory';
 import type { ItemDetectionResult } from '../utils/detectItem';
-import { conditionLabel, locationKindLabel } from '../utils/labels';
-import { hideAppTabbar, showAppTabbar } from '../utils/tabbar';
+import { conditionLabel } from '../utils/labels';
+import { hideAppTabbar } from '../utils/tabbar';
 
 const conditionOptions = (
   Object.entries(conditionLabel) as [ItemCondition, string][]
@@ -44,7 +50,6 @@ interface FormState {
   availability: AvailabilityStatus;
   borrowedBy: string;
   notes: string;
-  tags: string;
   photoDataUrl?: string;
 }
 
@@ -60,7 +65,6 @@ const emptyForm = (): FormState => ({
   availability: 'available',
   borrowedBy: '',
   notes: '',
-  tags: '',
   photoDataUrl: undefined,
 });
 
@@ -93,7 +97,6 @@ function itemToForm(item: InventoryItem, locations: DeviceLocation[]): FormState
     availability: item.availability,
     borrowedBy: item.borrowedBy ?? '',
     notes: item.notes ?? '',
-    tags: item.tags.join(', '),
     photoDataUrl: item.photoDataUrl,
   };
 }
@@ -104,26 +107,16 @@ function tabForKind(kind: LocationKind) {
   return '/warehouse/';
 }
 
-function applyDetection(
+function normText(value: string) {
+  return value.trim().toLowerCase();
+}
+
+function resolveDetectionValues(
   form: FormState,
   result: ItemDetectionResult,
   categories: Category[],
   locations: DeviceLocation[],
-): FormState {
-  if (!result.identified) return form;
-
-  const nextTags = result.tags.length
-    ? Array.from(
-        new Set([
-          ...form.tags
-            .split(',')
-            .map((t) => t.trim())
-            .filter(Boolean),
-          ...result.tags,
-        ]),
-      ).join(', ')
-    : form.tags;
-
+) {
   const matchedCategory =
     categories.find((cat) => cat.name.toLowerCase() === result.category.toLowerCase()) ??
     categories.find((cat) =>
@@ -137,13 +130,86 @@ function applyDetection(
     ? locations.find((loc) => loc.kind === result.locationKindHint)
     : undefined;
 
+  const name = result.name.trim() || form.name;
+  const category = matchedCategory?.name || result.category.trim() || form.category;
+  const locationId = matchedLocation?.id || form.locationId;
+  const locationCustom = matchedLocation ? '' : form.locationCustom;
+  const locationLabel = matchedLocation
+    ? matchedLocation.label
+    : form.locationId
+      ? locations.find((loc) => loc.id === form.locationId)?.label || form.locationCustom
+      : form.locationCustom;
+
+  return { name, category, locationId, locationCustom, locationLabel, matchedLocation };
+}
+
+function buildDetectionProposals(
+  form: FormState,
+  result: ItemDetectionResult,
+  categories: Category[],
+  locations: DeviceLocation[],
+): DetectionProposal[] {
+  if (!result.identified) return [];
+
+  const resolved = resolveDetectionValues(form, result, categories, locations);
+  const proposals: DetectionProposal[] = [];
+
+  if (resolved.name && normText(resolved.name) !== normText(form.name)) {
+    proposals.push({
+      key: 'name',
+      label: 'Tên',
+      current: form.name.trim() || '—',
+      proposed: resolved.name,
+    });
+  }
+
+  if (resolved.category && normText(resolved.category) !== normText(form.category)) {
+    proposals.push({
+      key: 'category',
+      label: 'Danh mục',
+      current: form.category.trim() || '—',
+      proposed: resolved.category,
+    });
+  }
+
+  if (
+    resolved.matchedLocation &&
+    resolved.locationId &&
+    resolved.locationId !== form.locationId
+  ) {
+    const currentLoc =
+      locations.find((loc) => loc.id === form.locationId)?.label ||
+      form.locationCustom.trim() ||
+      '—';
+    proposals.push({
+      key: 'location',
+      label: 'Vị trí',
+      current: currentLoc,
+      proposed: resolved.locationLabel || resolved.matchedLocation.label,
+    });
+  }
+
+  return proposals;
+}
+
+function applyDetectionFields(
+  form: FormState,
+  result: ItemDetectionResult,
+  categories: Category[],
+  locations: DeviceLocation[],
+  accepted: DetectionFieldKey[] | 'all',
+): FormState {
+  if (!result.identified) return form;
+  const resolved = resolveDetectionValues(form, result, categories, locations);
+  const keys = accepted === 'all' ? (['name', 'category', 'location'] as DetectionFieldKey[]) : accepted;
+  const take = (key: DetectionFieldKey) => keys.includes(key);
+
   return {
     ...form,
-    name: result.name || form.name,
-    category: matchedCategory?.name || result.category || form.category,
-    tags: nextTags,
-    locationId: matchedLocation?.id || form.locationId,
-    locationCustom: matchedLocation ? '' : form.locationCustom,
+    name: take('name') ? resolved.name : form.name,
+    category: take('category') ? resolved.category : form.category,
+    locationId: take('location') ? resolved.locationId : form.locationId,
+    locationCustom: take('location') ? resolved.locationCustom : form.locationCustom,
   };
 }
 
@@ -206,10 +272,6 @@ function toItemInput(form: FormState, location: DeviceLocation): InventoryItemIn
     availability: form.availability,
     borrowedBy: form.availability === 'borrowed' ? form.borrowedBy.trim() : undefined,
     notes: form.notes.trim() || undefined,
-    tags: form.tags
-      .split(',')
-      .map((tag) => tag.trim())
-      .filter(Boolean),
     photoDataUrl: form.photoDataUrl,
   };
 }
@@ -284,13 +346,14 @@ export function ItemCreatePage({ f7route, f7router }: CreateProps) {
       form={form}
       onChange={setForm}
       error={error}
-      submitLabel={saving ? 'Đang lưu…' : 'Tạo món'}
+      submitLabel={saving ? 'Đang lưu…' : 'Tạo thiết bị'}
       onSubmit={onSubmit}
       backHref={tabForKind(presetKind)}
       submitDisabled={saving}
       categories={categories}
       locations={locations}
       preferredKind={presetKind}
+      reviewDetection={false}
     />
   );
 }
@@ -311,10 +374,9 @@ export function ItemEditPage({ f7route, f7router }: EditProps) {
       <Page
         name="item-edit-missing"
         onPageBeforeIn={hideAppTabbar}
-        onPageBeforeOut={showAppTabbar}
-        onPageBeforeRemove={showAppTabbar}
+        onPageAfterIn={hideAppTabbar}
       >
-        <AppNavbar title="Sửa" back showThemeToggle={false} />
+        <AppNavbar slot="fixed" title="Sửa" back showThemeToggle={false} />
         <div className="ql-page-shell">
           <h1 className="ql-section-title">Không tìm thấy</h1>
           <p className="ql-page-intro">Món này đã bị xóa hoặc không tồn tại.</p>
@@ -328,7 +390,7 @@ export function ItemEditPage({ f7route, f7router }: EditProps) {
       key={existing.id}
       item={existing}
       locations={locations}
-      onSaved={(itemId) => f7router.navigate(`/item/${itemId}/`, { reloadCurrent: true })}
+      onSaved={() => f7router.back()}
     />
   );
 }
@@ -340,7 +402,7 @@ function ItemEditForm({
 }: {
   item: InventoryItem;
   locations: DeviceLocation[];
-  onSaved: (id: string) => void;
+  onSaved: () => void;
 }) {
   const { updateItem } = useInventory();
   const { categories, createCategory, createLocation } = useCatalog();
@@ -376,7 +438,7 @@ function ItemEditForm({
       const categoryName = await ensureCategoryName(form.category, categories, createCategory);
       const location = await ensureLocation(form, locations, item.locationKind, createLocation);
       await updateItem(item.id, toItemInput({ ...form, category: categoryName }, location));
-      onSaved(item.id);
+      onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không lưu được lên Supabase.');
     } finally {
@@ -397,6 +459,7 @@ function ItemEditForm({
       categories={categories}
       locations={locations}
       preferredKind={item.locationKind}
+      reviewDetection
     />
   );
 }
@@ -413,6 +476,8 @@ interface ShellProps {
   categories: Category[];
   locations: DeviceLocation[];
   preferredKind?: LocationKind;
+  /** Edit mode: confirm each AI field before applying. */
+  reviewDetection?: boolean;
 }
 
 function ItemFormShell({
@@ -427,9 +492,14 @@ function ItemFormShell({
   categories,
   locations,
   preferredKind,
+  reviewDetection = false,
 }: ShellProps) {
   const formRef = useRef(form);
   formRef.current = form;
+  const [detectionReview, setDetectionReview] = useState<{
+    result: ItemDetectionResult;
+    proposals: DetectionProposal[];
+  } | null>(null);
 
   const patch = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     const next = { ...formRef.current, [key]: value };
@@ -447,7 +517,7 @@ function ItemFormShell({
   });
   const locationOptions = sortedLocations.map((loc) => ({
     value: loc.id,
-    label: `${loc.label} (${locationKindLabel[loc.kind]})`,
+    label: loc.label,
   }));
 
   const locationDisplayValue = form.locationId || (form.locationCustom ? '__custom__' : '');
@@ -463,12 +533,11 @@ function ItemFormShell({
       name="item-form"
       className="ql-form-page"
       onPageBeforeIn={hideAppTabbar}
-      onPageBeforeOut={showAppTabbar}
-      onPageBeforeRemove={showAppTabbar}
+      onPageAfterIn={hideAppTabbar}
     >
-      <AppNavbar title={title} back backHref={backHref} />
+      <AppNavbar slot="fixed" title={title} back backHref={backHref} />
 
-      <Toolbar bottom className="ql-form-toolbar">
+      <Toolbar bottom slot="fixed" className="ql-form-toolbar">
         <Button
           fill
           large
@@ -493,9 +562,36 @@ function ItemFormShell({
             onChange(next);
           }}
           onDetected={(result) => {
-            const next = applyDetection(formRef.current, result, categories, locations);
-            formRef.current = next;
-            onChange(next);
+            if (!result.identified) return;
+
+            if (!reviewDetection) {
+              const next = applyDetectionFields(
+                formRef.current,
+                result,
+                categories,
+                locations,
+                'all',
+              );
+              formRef.current = next;
+              onChange(next);
+              return;
+            }
+
+            const proposals = buildDetectionProposals(
+              formRef.current,
+              result,
+              categories,
+              locations,
+            );
+            if (proposals.length === 0) {
+              f7.toast.show({
+                text: 'AI nhận diện giống thông tin hiện tại — không cần đổi.',
+                position: 'center',
+                closeTimeout: 2200,
+              });
+              return;
+            }
+            setDetectionReview({ result, proposals });
           }}
         />
 
@@ -598,16 +694,37 @@ function ItemFormShell({
             value={form.notes}
             onInput={(e) => patch('notes', (e.target as HTMLTextAreaElement).value)}
           />
-          <ListInput
-            label="Tags"
-            type="text"
-            placeholder="cách nhau bởi dấu phẩy"
-            value={form.tags}
-            onInput={(e) => patch('tags', (e.target as HTMLInputElement).value)}
-          />
         </List>
         {error ? <p className="ql-form-error">{error}</p> : null}
       </form>
+
+      <DetectionReviewModal
+        open={Boolean(detectionReview)}
+        confidence={detectionReview?.result.confidence ?? 0}
+        proposals={detectionReview?.proposals ?? []}
+        onCancel={() => setDetectionReview(null)}
+        onApply={(accepted) => {
+          if (!detectionReview) return;
+          const next = applyDetectionFields(
+            formRef.current,
+            detectionReview.result,
+            categories,
+            locations,
+            accepted,
+          );
+          formRef.current = next;
+          onChange(next);
+          setDetectionReview(null);
+          f7.toast.show({
+            text:
+              accepted.length === 1
+                ? 'Đã cập nhật 1 trường từ AI.'
+                : `Đã cập nhật ${accepted.length} trường từ AI.`,
+            position: 'center',
+            closeTimeout: 1800,
+          });
+        }}
+      />
     </Page>
   );
 }

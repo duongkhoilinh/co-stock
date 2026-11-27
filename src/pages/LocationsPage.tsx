@@ -6,7 +6,7 @@ import { useCatalog } from '../data/CatalogContext';
 import type { DeviceLocation } from '../types/catalog';
 import type { LocationKind } from '../types/inventory';
 import { locationKindLabel } from '../utils/labels';
-import { hideAppTabbar, showAppTabbar } from '../utils/tabbar';
+import { hideAppTabbar } from '../utils/tabbar';
 
 const kindOptions = (
   Object.entries(locationKindLabel) as [LocationKind, string][]
@@ -98,12 +98,11 @@ export function LocationsPage() {
       name="locations"
       className="ql-form-page"
       onPageBeforeIn={hideAppTabbar}
-      onPageBeforeOut={showAppTabbar}
-      onPageBeforeRemove={showAppTabbar}
+      onPageAfterIn={hideAppTabbar}
     >
-      <AppNavbar title="Vị trí" back backHref="/stats/" />
+      <AppNavbar slot="fixed" title="Vị trí" back backHref="/stats/" />
 
-      <Toolbar bottom className="ql-form-toolbar">
+      <Toolbar bottom slot="fixed" className="ql-form-toolbar">
         <Button fill large round className="ql-form-footer__btn" disabled={saving} onClick={() => {
           const formEl = document.getElementById('location-form') as HTMLFormElement | null;
           formEl?.requestSubmit();

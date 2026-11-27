@@ -9,9 +9,19 @@ interface AppNavbarProps {
   backHref?: string;
   showThemeToggle?: boolean;
   right?: ReactNode;
+  /**
+   * Framework7 Page slot. Keep `fixed` so the bar stays outside `.page-content`.
+   * Call sites should pass `slot="fixed"` (React only puts it on the element props if set at JSX).
+   */
+  slot?: 'fixed' | string;
 }
 
-/** Back left · title centered · actions right */
+/**
+ * Back left · title centered · actions right.
+ *
+ * Always use as: `<AppNavbar slot="fixed" … />` — direct child of `<Page>`.
+ * displayName stays `f7-navbar` as a fallback for Framework7 fixed-tag detection.
+ */
 export function AppNavbar({
   title,
   back = false,
@@ -43,3 +53,5 @@ export function AppNavbar({
     </Navbar>
   );
 }
+
+AppNavbar.displayName = 'f7-navbar';

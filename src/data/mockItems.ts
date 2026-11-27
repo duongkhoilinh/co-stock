@@ -44,8 +44,7 @@ export const seedInventoryItems: InventoryItem[] = [
     availability: 'borrowed',
     borrowedBy: 'Minh',
     borrowedAt: '2026-11-15',
-    notes: 'Pin dự phòng trong hộp xanh.',
-    tags: ['điện', 'sửa chữa'],
+    notes: 'Pin dự phòng trong hộp xanh.',
     updatedAt: '2026-11-15',
   },
   {
@@ -57,8 +56,7 @@ export const seedInventoryItems: InventoryItem[] = [
     quantity: 1,
     unit: 'cái',
     condition: 'good',
-    availability: 'available',
-    tags: ['cao', 'sửa chữa'],
+    availability: 'available',
     updatedAt: '2026-11-08',
   },
   {
@@ -71,8 +69,7 @@ export const seedInventoryItems: InventoryItem[] = [
     unit: 'lon',
     condition: 'needs_care',
     availability: 'available',
-    notes: 'Còn ~60%. Đậy kín sau khi dùng.',
-    tags: ['sơn', 'trang trí'],
+    notes: 'Còn ~60%. Đậy kín sau khi dùng.',
     updatedAt: '2026-11-12',
   },
   {
@@ -84,8 +81,7 @@ export const seedInventoryItems: InventoryItem[] = [
     quantity: 6,
     unit: 'cái',
     condition: 'good',
-    availability: 'available',
-    tags: ['lưu trữ'],
+    availability: 'available',
     updatedAt: '2026-10-28',
   },
   {
@@ -97,8 +93,7 @@ export const seedInventoryItems: InventoryItem[] = [
     quantity: 1,
     unit: 'cái',
     condition: 'good',
-    availability: 'available',
-    tags: ['bếp', 'điện'],
+    availability: 'available',
     updatedAt: '2026-11-01',
   },
   {
@@ -111,8 +106,7 @@ export const seedInventoryItems: InventoryItem[] = [
     unit: 'cái',
     condition: 'needs_care',
     availability: 'available',
-    notes: 'Một cái đã trầy lớp phủ.',
-    tags: ['bếp'],
+    notes: 'Một cái đã trầy lớp phủ.',
     updatedAt: '2026-11-14',
   },
   {
@@ -126,8 +120,7 @@ export const seedInventoryItems: InventoryItem[] = [
     condition: 'good',
     availability: 'borrowed',
     borrowedBy: 'Lan',
-    borrowedAt: '2026-11-12',
-    tags: ['điện', 'mùa nóng'],
+    borrowedAt: '2026-11-12',
     updatedAt: '2026-11-12',
   },
   {
@@ -139,8 +132,7 @@ export const seedInventoryItems: InventoryItem[] = [
     quantity: 2,
     unit: 'cái',
     condition: 'good',
-    availability: 'available',
-    tags: ['vườn'],
+    availability: 'available',
     updatedAt: '2026-11-05',
   },
   {
@@ -153,8 +145,7 @@ export const seedInventoryItems: InventoryItem[] = [
     unit: 'cuộn',
     condition: 'broken',
     availability: 'available',
-    notes: 'Rách gần đầu nối — cần thay.',
-    tags: ['tưới', 'sửa'],
+    notes: 'Rách gần đầu nối — cần thay.',
     updatedAt: '2026-11-16',
   },
   {
@@ -166,8 +157,7 @@ export const seedInventoryItems: InventoryItem[] = [
     quantity: 3,
     unit: 'bao',
     condition: 'good',
-    availability: 'available',
-    tags: ['vườn', 'phân'],
+    availability: 'available',
     updatedAt: '2026-10-30',
   },
 ];

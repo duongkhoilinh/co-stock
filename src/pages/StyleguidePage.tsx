@@ -3,7 +3,7 @@ import { AppNavbar } from '../components/AppNavbar';
 import { StatusBadge } from '../components/StatusBadge';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useTheme } from '../theme/ThemeContext';
-import { hideAppTabbar, showAppTabbar } from '../utils/tabbar';
+import { hideAppTabbar } from '../utils/tabbar';
 
 const swatches = [
   { name: 'Brand', token: '--ql-brand', value: '#006D5B' },
@@ -23,10 +23,9 @@ export function StyleguidePage() {
     <Page
       name="styleguide"
       onPageBeforeIn={hideAppTabbar}
-      onPageBeforeOut={showAppTabbar}
-      onPageBeforeRemove={showAppTabbar}
+      onPageAfterIn={hideAppTabbar}
     >
-      <AppNavbar title="Styleguide" back />
+      <AppNavbar slot="fixed" title="Styleguide" back />
 
       <div className="ql-page-shell">
         <section className="ql-hero">

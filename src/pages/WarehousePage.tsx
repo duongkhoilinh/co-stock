@@ -6,7 +6,7 @@ import { useInventory } from '../data/InventoryContext';
 import { showAppTabbar } from '../utils/tabbar';
 
 export function WarehousePage() {
-  const { items, getItemsByKind, loading, error, refresh } = useInventory();
+  const { getItemsByKind, loading, error, refresh } = useInventory();
   const [query, setQuery] = useState('');
 
   const warehouseAll = useMemo(() => getItemsByKind('warehouse'), [getItemsByKind]);
@@ -17,17 +17,13 @@ export function WarehousePage() {
       (item) =>
         item.name.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
-        item.borrowedBy?.toLowerCase().includes(q) ||
-        item.tags.some((tag) => tag.toLowerCase().includes(q)),
+        item.borrowedBy?.toLowerCase().includes(q),
     );
   }, [warehouseAll, query]);
 
-  const borrowed = items.filter((i) => i.availability === 'borrowed').length;
-  const available = items.length - borrowed;
-
   return (
     <Page name="warehouse" onPageBeforeIn={showAppTabbar} onPageAfterIn={showAppTabbar}>
-      <header className="ql-greet">
+      <header className="ql-page-header ql-greet">
         <div className="ql-greet__copy">
           <p className="ql-greet__hi">Xin chào</p>
           <h1 className="ql-greet__name">Nhà Cỏ</h1>
@@ -51,40 +47,31 @@ export function WarehousePage() {
         </p>
       ) : null}
 
-      <section className="ql-balance" aria-label="Tổng quan">
-        <p className="ql-balance__label">Tổng món đang theo dõi</p>
-        <p className="ql-balance__value">{items.length}</p>
-        <div className="ql-balance__meta">
-          <div className="ql-balance__stat">
-            <span>Sẵn sàng</span>
-            <strong>{available}</strong>
-          </div>
-          <div className="ql-balance__stat">
-            <span>Đang mượn</span>
-            <strong>{borrowed}</strong>
-          </div>
-          <div className="ql-balance__stat">
-            <span>Nhà kho</span>
-            <strong>{warehouseAll.length}</strong>
-          </div>
-        </div>
-      </section>
-
-      <label className="ql-search-field">
-        <Icon f7="search" />
+      <div className="ql-search-field">
+        <Icon f7="search" aria-hidden />
         <input
-          type="search"
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
           placeholder="Tìm dụng cụ, người mượn..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          enterKeyHint="search"
+          aria-label="Tìm kiếm"
         />
         {query ? (
-          <button type="button" className="ql-search-field__clear" onClick={() => setQuery('')} aria-label="Xóa">
+          <button
+            type="button"
+            className="ql-search-field__clear"
+            onClick={() => setQuery('')}
+            aria-label="Xóa tìm kiếm"
+          >
             <Icon f7="xmark_circle_fill" />
           </button>
         ) : null}
-      </label>
+      </div>
 
       <div className="ql-section-head">
         <h2>Kho đồ dùng</h2>

@@ -1,4 +1,4 @@
-/** Resize + compress image for localStorage-friendly data URLs. */
+/** Resize + compress image before upload / AI detect. */
 export async function compressImageFile(
   file: Blob,
   maxSide = 960,

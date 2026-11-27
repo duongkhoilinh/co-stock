@@ -14,7 +14,8 @@ create table if not exists public.inventory_items (
   borrowed_by text,
   borrowed_at date,
   notes text,
-  tags text[] not null default '{}',
+  tags text[] not null default '{}', -- legacy column; app no longer uses tags
+  -- URL public từ Storage bucket co-inventory (hoặc data URL cũ)
   photo_data_url text,
   updated_at date not null default current_date
 );

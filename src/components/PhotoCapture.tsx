@@ -37,7 +37,7 @@ export function PhotoCapture({ photoDataUrl, onPhotoChange, onDetected }: PhotoC
       } else {
         setStatus(
           result.message ||
-            'Không xác định được rõ — hãy nhập tên, danh mục và tag thủ công.',
+            'Không xác định được rõ — hãy nhập tên và danh mục thủ công.',
         );
       }
     } catch (err) {
@@ -47,7 +47,6 @@ export function PhotoCapture({ photoDataUrl, onPhotoChange, onDetected }: PhotoC
         identified: false,
         name: '',
         category: '',
-        tags: [],
         confidence: 0,
         message,
       });
@@ -76,7 +75,7 @@ export function PhotoCapture({ photoDataUrl, onPhotoChange, onDetected }: PhotoC
       <div className="ql-photo__head">
         <h2 className="ql-photo__title">Ảnh thiết bị</h2>
         <p className="ql-photo__hint">
-          Chụp hoặc chọn ảnh — AI điền tên, danh mục, tag nếu nhận ra.
+          Chụp hoặc chọn ảnh để AI gợi ý tên và danh mục.
           {!isAiDetectConfigured() ? (
             <>
               {' '}

@@ -18,8 +18,7 @@ export interface InventoryItem {
   borrowedBy?: string;
   borrowedAt?: string;
   notes?: string;
-  tags: string[];
-  /** Compressed data-URL photo of the item (optional). */
+  /** Local data-URL (form preview) or remote Supabase Storage URL after save. */
   photoDataUrl?: string;
   updatedAt: string;
 }

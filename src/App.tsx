@@ -1,11 +1,83 @@
-import { App as F7App, Views, View, Toolbar, Link } from 'framework7-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { App as F7App, Views, View, Toolbar, Link, f7, f7ready } from 'framework7-react';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
 import { CatalogProvider } from './data/CatalogContext';
+import { GardenProvider } from './data/GardenContext';
 import { InventoryProvider } from './data/InventoryContext';
+import { showAppTabbar } from './utils/tabbar';
 import routes from './routes';
+
+const TABS = [
+  { view: '#view-warehouse', root: '/warehouse/', icon: 'shippingbox_fill', label: 'Kho' },
+  { view: '#view-garden', root: '/garden/', icon: 'tree', label: 'Chăm vườn' },
+  { view: '#view-rooms', root: '/rooms/', icon: 'house_fill', label: 'Nhà' },
+  { view: '#view-stats', root: '/stats/', icon: 'chart_bar_alt_fill', label: 'Tổng quan' },
+] as const;
+
+function isTabRoot(path: string | undefined, root: string) {
+  if (!path) return false;
+  const normalized = path.endsWith('/') ? path : `${path}/`;
+  return normalized === root;
+}
 
 function AppShell() {
   const { isDark } = useTheme();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
+  const innerRef = useRef<HTMLElement | null>(null);
+
+  const measureIndicator = useCallback((index: number) => {
+    const inner = document.querySelector('.ql-tabbar .toolbar-inner') as HTMLElement | null;
+    innerRef.current = inner;
+    const links = document.querySelectorAll('.ql-tabbar .tab-link');
+    const link = links[index] as HTMLElement | undefined;
+    if (!inner || !link) return;
+    setIndicator({
+      left: link.offsetLeft,
+      width: link.offsetWidth,
+      ready: true,
+    });
+  }, []);
+
+  const goToParentTab = useCallback(
+    (index: number) => {
+      const tab = TABS[index];
+      setActiveIndex(index);
+      showAppTabbar();
+
+      f7.tab.show(tab.view);
+
+      const view = f7.views.get(tab.view);
+      const router = view?.router;
+      if (router) {
+        const currentPath = router.currentRoute?.path ?? router.currentRoute?.url ?? '';
+        if (!isTabRoot(currentPath, tab.root)) {
+          router.navigate(tab.root, {
+            clearPreviousHistory: true,
+            animate: false,
+            ignoreCache: true,
+          });
+        }
+      }
+
+      requestAnimationFrame(() => measureIndicator(index));
+    },
+    [measureIndicator],
+  );
+
+  useEffect(() => {
+    measureIndicator(activeIndex);
+    const onResize = () => measureIndicator(activeIndex);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [activeIndex, measureIndicator, isDark]);
+
+  useEffect(() => {
+    f7ready(() => {
+      measureIndicator(0);
+      showAppTabbar();
+    });
+  }, [measureIndicator]);
 
   return (
     <F7App
@@ -17,10 +89,28 @@ function AppShell() {
     >
       <Views tabs className="safe-areas">
         <Toolbar tabbar icons bottom position="fixed" className="ql-tabbar">
-          <Link tabLink="#view-warehouse" tabLinkActive iconF7="shippingbox_fill" text="Kho" />
-          <Link tabLink="#view-rooms" iconF7="house_fill" text="Nhà" />
-          <Link tabLink="#view-garden" iconF7="tree" text="Vườn" />
-          <Link tabLink="#view-stats" iconF7="chart_bar_alt_fill" text="Tổng quan" />
+          <span
+            className={`ql-tabbar__indicator${indicator.ready ? ' is-ready' : ''}`}
+            style={{
+              width: `${indicator.width}px`,
+              transform: `translateX(${indicator.left}px)`,
+            }}
+            aria-hidden
+          />
+          {TABS.map((tab, index) => (
+            <Link
+              key={tab.view}
+              tabLink={tab.view}
+              tabLinkActive={index === 0}
+              iconF7={tab.icon}
+              aria-label={tab.label}
+              className="ql-tabbar__link"
+              onClick={(event) => {
+                event.preventDefault();
+                goToParentTab(index);
+              }}
+            />
+          ))}
         </Toolbar>
 
         <View
@@ -30,10 +120,29 @@ function AppShell() {
           tabActive
           url="/warehouse/"
           iosSwipeBack
+          onTabShow={() => setActiveIndex(0)}
         />
-        <View id="view-rooms" tab url="/rooms/" iosSwipeBack />
-        <View id="view-garden" tab url="/garden/" iosSwipeBack />
-        <View id="view-stats" tab url="/stats/" iosSwipeBack />
+        <View
+          id="view-garden"
+          tab
+          url="/garden/"
+          iosSwipeBack
+          onTabShow={() => setActiveIndex(1)}
+        />
+        <View
+          id="view-rooms"
+          tab
+          url="/rooms/"
+          iosSwipeBack
+          onTabShow={() => setActiveIndex(2)}
+        />
+        <View
+          id="view-stats"
+          tab
+          url="/stats/"
+          iosSwipeBack
+          onTabShow={() => setActiveIndex(3)}
+        />
       </Views>
     </F7App>
   );
@@ -44,7 +153,9 @@ export default function App() {
     <ThemeProvider>
       <CatalogProvider>
         <InventoryProvider>
-          <AppShell />
+          <GardenProvider>
+            <AppShell />
+          </GardenProvider>
         </InventoryProvider>
       </CatalogProvider>
     </ThemeProvider>

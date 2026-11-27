@@ -25,7 +25,7 @@ npm run dev
 - Tab: Kho / Nhà / Vườn / Tổng quan
 - CRUD thiết bị (tạo / sửa / xóa), persist `localStorage`
 - Trạng thái **đang cho mượn** + tên người mượn
-- **Chụp / chọn ảnh** thiết bị → AI nhận diện → tự điền tên, danh mục, tag (nhập tay nếu không chắc)
+- **Chụp / chọn ảnh** thiết bị → AI nhận diện → tự điền tên, danh mục (nhập tay nếu không chắc)
 - Dark mode switch
 - Living styleguide: `/styleguide/`
 

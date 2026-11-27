@@ -13,6 +13,7 @@ export function RoomsPage() {
   return (
     <Page name="rooms" onPageBeforeIn={showAppTabbar} onPageAfterIn={showAppTabbar}>
       <AppNavbar
+        slot="fixed"
         title="Trong nhà"
         right={<Link href="/item/new/?kind=room" iconF7="plus" iconOnly className="ql-nav-btn" aria-label="Thêm" />}
       />

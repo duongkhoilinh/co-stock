@@ -27,7 +27,7 @@ export function StatsPage() {
 
   return (
     <Page name="stats" onPageBeforeIn={showAppTabbar} onPageAfterIn={showAppTabbar}>
-      <AppNavbar title="Tổng quan" />
+      <AppNavbar slot="fixed" title="Tổng quan" />
 
       <div className="ql-page-shell">
         <p className="ql-page-intro">Nhìn nhanh số lượng theo khu vực và tình trạng.</p>

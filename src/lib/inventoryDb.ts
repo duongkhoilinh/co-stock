@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { deleteStoredPhoto, isRemotePhotoUrl, resolvePhotoForSave } from './storage';
 import type {
   AvailabilityStatus,
   InventoryItem,
@@ -26,6 +27,12 @@ export type InventoryItemRow = {
   updated_at: string;
 };
 
+function normalizePhotoValue(value: string | null | undefined): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  if (value.startsWith('data:image') || isRemotePhotoUrl(value)) return value;
+  return undefined;
+}
+
 export function rowToItem(row: InventoryItemRow): InventoryItem {
   const availability: AvailabilityStatus =
     row.availability === 'borrowed' || row.borrowed_by ? 'borrowed' : 'available';
@@ -43,11 +50,7 @@ export function rowToItem(row: InventoryItemRow): InventoryItem {
     borrowedBy: availability === 'borrowed' ? row.borrowed_by?.trim() || 'Không rõ' : undefined,
     borrowedAt: availability === 'borrowed' ? row.borrowed_at || todayIso() : undefined,
     notes: row.notes?.trim() || undefined,
-    tags: Array.isArray(row.tags) ? row.tags.filter(Boolean) : [],
-    photoDataUrl:
-      typeof row.photo_data_url === 'string' && row.photo_data_url.startsWith('data:image')
-        ? row.photo_data_url
-        : undefined,
+    photoDataUrl: normalizePhotoValue(row.photo_data_url),
     updatedAt: row.updated_at || todayIso(),
   };
 }
@@ -66,7 +69,7 @@ export function itemToRow(item: InventoryItem): InventoryItemRow {
     borrowed_by: item.availability === 'borrowed' ? item.borrowedBy ?? null : null,
     borrowed_at: item.availability === 'borrowed' ? item.borrowedAt ?? null : null,
     notes: item.notes ?? null,
-    tags: item.tags,
+    tags: [],
     photo_data_url: item.photoDataUrl ?? null,
     updated_at: item.updatedAt,
   };
@@ -76,6 +79,7 @@ function normalizeInput(
   input: InventoryItemInput,
   id: string,
   updatedAt: string,
+  photoDataUrl?: string,
 ): InventoryItem {
   const availability: AvailabilityStatus =
     input.availability === 'borrowed' || input.borrowedBy ? 'borrowed' : 'available';
@@ -93,11 +97,7 @@ function normalizeInput(
     borrowedBy: availability === 'borrowed' ? input.borrowedBy?.trim() || 'Không rõ' : undefined,
     borrowedAt: availability === 'borrowed' ? input.borrowedAt || todayIso() : undefined,
     notes: input.notes?.trim() || undefined,
-    tags: Array.isArray(input.tags) ? input.tags.filter(Boolean) : [],
-    photoDataUrl:
-      typeof input.photoDataUrl === 'string' && input.photoDataUrl.startsWith('data:image')
-        ? input.photoDataUrl
-        : undefined,
+    photoDataUrl: normalizePhotoValue(photoDataUrl ?? input.photoDataUrl),
     updatedAt,
   };
 }
@@ -113,14 +113,19 @@ export async function fetchInventoryItems(): Promise<InventoryItem[]> {
 }
 
 export async function insertInventoryItem(input: InventoryItemInput): Promise<InventoryItem> {
-  const item = normalizeInput(input, createItemId(), todayIso());
+  const id = createItemId();
+  const photoUrl = await resolvePhotoForSave(id, input.photoDataUrl);
+  const item = normalizeInput(input, id, todayIso(), photoUrl ?? undefined);
   const { data, error } = await supabase
     .from('inventory_items')
     .insert(itemToRow(item))
     .select('*')
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (photoUrl) await deleteStoredPhoto(photoUrl);
+    throw error;
+  }
   return rowToItem(data as InventoryItemRow);
 }
 
@@ -128,7 +133,18 @@ export async function updateInventoryItem(
   id: string,
   input: InventoryItemInput,
 ): Promise<InventoryItem> {
-  const item = normalizeInput(input, id, todayIso());
+  const { data: existing, error: fetchError } = await supabase
+    .from('inventory_items')
+    .select('photo_data_url')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (fetchError) throw fetchError;
+
+  const previousPhoto = (existing as { photo_data_url?: string | null } | null)?.photo_data_url;
+  const photoUrl = await resolvePhotoForSave(id, input.photoDataUrl, previousPhoto);
+  const item = normalizeInput(input, id, todayIso(), photoUrl ?? undefined);
+
   const { data, error } = await supabase
     .from('inventory_items')
     .update(itemToRow(item))
@@ -141,8 +157,17 @@ export async function updateInventoryItem(
 }
 
 export async function deleteInventoryItem(id: string): Promise<boolean> {
+  const { data: existing } = await supabase
+    .from('inventory_items')
+    .select('photo_data_url')
+    .eq('id', id)
+    .maybeSingle();
+
   const { error } = await supabase.from('inventory_items').delete().eq('id', id);
   if (error) throw error;
+
+  const photo = (existing as { photo_data_url?: string | null } | null)?.photo_data_url;
+  await deleteStoredPhoto(photo);
   return true;
 }
 

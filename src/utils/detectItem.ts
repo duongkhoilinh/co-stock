@@ -5,7 +5,6 @@ export interface ItemDetectionResult {
   identified: boolean;
   name: string;
   category: string;
-  tags: string[];
   locationKindHint?: LocationKind;
   confidence: number;
   message?: string;
@@ -17,7 +16,6 @@ Phân tích ảnh và trả về ĐÚNG một JSON (không markdown) với schem
   "identified": boolean,
   "name": string,
   "category": string,
-  "tags": string[],
   "locationKindHint": "warehouse" | "room" | "garden",
   "confidence": number,
   "message": string
@@ -25,7 +23,6 @@ Phân tích ảnh và trả về ĐÚNG một JSON (không markdown) với schem
 Quy tắc:
 - name: tên tiếng Việt ngắn gọn (vd: "Máy khoan pin Bosch").
 - category: danh mục tiếng Việt (vd: "Dụng cụ điện", "Đồ nhà bếp").
-- tags: 2-5 tag ngắn, không dấu #.
 - locationKindHint: nơi hợp lý nhất.
 - confidence: 0..1.
 - identified=false nếu không chắc là dụng cụ/thiết bị hoặc không nhận ra (confidence < 0.45).
@@ -63,9 +60,6 @@ function parseDetectionJson(raw: string): ItemDetectionResult {
     identified,
     name: (parsed.name ?? '').trim(),
     category: (parsed.category ?? '').trim(),
-    tags: Array.isArray(parsed.tags)
-      ? parsed.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 8)
-      : [],
     locationKindHint,
     confidence,
     message: (parsed.message ?? '').trim() || undefined,
@@ -80,10 +74,9 @@ export async function detectItemFromPhoto(photoDataUrl: string): Promise<ItemDet
       identified: false,
       name: '',
       category: '',
-      tags: [],
       confidence: 0,
       message:
-        'Chưa cấu hình VITE_OPENAI_API_KEY — hãy nhập tên / danh mục / tag thủ công, hoặc thêm key vào file .env.',
+        'Chưa cấu hình VITE_OPENAI_API_KEY — hãy nhập tên / danh mục thủ công, hoặc thêm key vào file .env.',
     };
   }
 
@@ -109,7 +102,9 @@ export async function detectItemFromPhoto(photoDataUrl: string): Promise<ItemDet
             {
               type: 'image_url',
               image_url: {
-                url: `data:${dataUrlMime(photoDataUrl)};base64,${dataUrlBase64(photoDataUrl)}`,
+                url: /^https?:\/\//i.test(photoDataUrl)
+                  ? photoDataUrl
+                  : `data:${dataUrlMime(photoDataUrl)};base64,${dataUrlBase64(photoDataUrl)}`,
               },
             },
           ],
