@@ -1,4 +1,12 @@
-import type { CareTaskKind, GardenPlant, GardenState, MowSchedule, PlantKind } from '../types/garden';
+import type {
+  CareTaskKind,
+  GardenJob,
+  GardenPlant,
+  GardenState,
+  PlantCareEvent,
+  PlantCareKind,
+  PlantKind,
+} from '../types/garden';
 import { todayIso } from './labels';
 
 export const plantKindLabel: Record<PlantKind, string> = {
@@ -8,6 +16,17 @@ export const plantKindLabel: Record<PlantKind, string> = {
   lawn: 'Thảm cỏ',
   other: 'Khác',
 };
+
+export const plantCareKindLabel: Record<PlantCareKind, string> = {
+  water: 'Tưới nước',
+  fertilize: 'Bón phân',
+  prune: 'Tỉa cành',
+  other: 'Chăm sóc khác',
+};
+
+export const plantKindOptions = (
+  Object.entries(plantKindLabel) as [PlantKind, string][]
+).map(([value, label]) => ({ value, label }));
 
 export function createGardenId(prefix: string) {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -38,13 +57,36 @@ export function isWaterDue(plant: GardenPlant, today = todayIso()): boolean {
   return Boolean(next && next <= today);
 }
 
-export function nextMowDate(mow: MowSchedule): string {
-  if (!mow.lastMowedAt) return todayIso();
-  return addDaysIso(mow.lastMowedAt, mow.everyDays);
+export function isJobOpen(job: GardenJob): boolean {
+  return !job.completedAt;
 }
 
-export function isMowDue(mow: MowSchedule, today = todayIso()): boolean {
-  return nextMowDate(mow) <= today;
+export function isJobDue(job: GardenJob, today = todayIso()): boolean {
+  return isJobOpen(job) && job.dueAt <= today;
+}
+
+export function openJobs(jobs: GardenJob[]): GardenJob[] {
+  return jobs
+    .filter(isJobOpen)
+    .slice()
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt) || a.createdAt.localeCompare(b.createdAt));
+}
+
+export function historyJobs(jobs: GardenJob[]): GardenJob[] {
+  return jobs
+    .filter((job) => Boolean(job.completedAt))
+    .slice()
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+}
+
+export function plantCareHistory(
+  events: PlantCareEvent[],
+  plantId: string,
+): PlantCareEvent[] {
+  return events
+    .filter((event) => event.plantId === plantId)
+    .slice()
+    .sort((a, b) => b.at.localeCompare(a.at) || b.createdAt.localeCompare(a.createdAt));
 }
 
 export interface GardenTask {
@@ -53,21 +95,11 @@ export interface GardenTask {
   title: string;
   subtitle: string;
   plantId?: string;
+  jobId?: string;
 }
 
 export function buildTodayTasks(state: GardenState, today = todayIso()): GardenTask[] {
   const tasks: GardenTask[] = [];
-
-  if (isMowDue(state.mow, today)) {
-    tasks.push({
-      id: 'mow',
-      kind: 'mow',
-      title: 'Cắt cỏ',
-      subtitle: state.mow.lastMowedAt
-        ? `Đến hạn · lần trước ${state.mow.lastMowedAt}`
-        : 'Chưa ghi lần cắt nào',
-    });
-  }
 
   for (const plant of state.plants) {
     if (isWaterDue(plant, today)) {
@@ -81,20 +113,30 @@ export function buildTodayTasks(state: GardenState, today = todayIso()): GardenT
     }
   }
 
+  for (const job of openJobs(state.jobs)) {
+    if (!isJobDue(job, today)) continue;
+    tasks.push({
+      id: `job-${job.id}`,
+      kind: 'job',
+      title: job.title,
+      subtitle: job.dueAt < today ? `Quá hạn · ${job.dueAt}` : 'Đến hạn hôm nay',
+      jobId: job.id,
+    });
+  }
+
   return tasks;
 }
 
 export function defaultGardenState(): GardenState {
   const today = todayIso();
+  const roseId = createGardenId('plant');
+  const maiId = createGardenId('plant');
+  const basilId = createGardenId('plant');
+
   return {
-    mow: {
-      everyDays: 10,
-      lastMowedAt: addDaysIso(today, -12),
-      note: 'Cắt cao khoảng 4–5cm, tránh cắt quá sát khi nắng gắt.',
-    },
     plants: [
       {
-        id: createGardenId('plant'),
+        id: roseId,
         name: 'Hồng tỉ muội',
         kind: 'flower',
         spot: 'Sân sau · Bồn phải',
@@ -105,7 +147,7 @@ export function defaultGardenState(): GardenState {
         updatedAt: today,
       },
       {
-        id: createGardenId('plant'),
+        id: maiId,
         name: 'Mai vàng chậu',
         kind: 'tree',
         spot: 'Sân trước',
@@ -116,7 +158,7 @@ export function defaultGardenState(): GardenState {
         updatedAt: today,
       },
       {
-        id: createGardenId('plant'),
+        id: basilId,
         name: 'Húng quế',
         kind: 'herb',
         spot: 'Góc bếp ngoài trời',
@@ -127,18 +169,121 @@ export function defaultGardenState(): GardenState {
         updatedAt: today,
       },
     ],
-    notes: [
+    jobs: [
       {
-        id: createGardenId('note'),
-        title: 'Mùa mưa — chú ý úng',
-        body: 'Sau mưa lớn, kiểm tra chậu hồng tỉ muội có đọng nước không. Xới mặt đất nhẹ nếu bị nén.',
-        createdAt: addDaysIso(today, -2),
+        id: createGardenId('job'),
+        title: 'Cắt cỏ sân sau',
+        detail: 'Cắt buổi sáng sớm, lưỡi máy sắc. Gom cỏ bỏ thùng compost.',
+        dueAt: addDaysIso(today, 2),
+        createdAt: today,
       },
       {
-        id: createGardenId('note'),
-        plantId: undefined,
-        title: 'Lịch cắt cỏ cuối tuần',
-        body: 'Cắt buổi sáng sớm, lưỡi máy sắc. Gom cỏ bỏ thùng compost góc sân.',
+        id: createGardenId('job'),
+        title: 'Bón phân hồng tỉ muội',
+        detail: 'NPK nhẹ, tưới đẫm sau khi bón.',
+        dueAt: addDaysIso(today, 5),
+        createdAt: today,
+      },
+      {
+        id: createGardenId('job'),
+        title: 'Tỉa cành mai vàng',
+        detail: 'Bỏ cành vượt, giữ dáng cân.',
+        dueAt: addDaysIso(today, -3),
+        createdAt: addDaysIso(today, -10),
+        completedAt: addDaysIso(today, -2),
+      },
+    ],
+    careEvents: [
+      {
+        id: createGardenId('care'),
+        plantId: roseId,
+        kind: 'other',
+        action: 'Bắt sâu',
+        at: today,
+        createdAt: today,
+      },
+      {
+        id: createGardenId('care'),
+        plantId: roseId,
+        kind: 'water',
+        at: today,
+        createdAt: today,
+      },
+      {
+        id: createGardenId('care'),
+        plantId: roseId,
+        kind: 'prune',
+        at: today,
+        createdAt: today,
+      },
+      {
+        id: createGardenId('care'),
+        plantId: roseId,
+        kind: 'fertilize',
+        at: today,
+        note: 'NPK nhẹ.',
+        createdAt: today,
+      },
+      {
+        id: createGardenId('care'),
+        plantId: roseId,
+        kind: 'water',
+        at: addDaysIso(today, -1),
+        createdAt: addDaysIso(today, -1),
+      },
+      {
+        id: createGardenId('care'),
+        plantId: roseId,
+        kind: 'other',
+        action: 'Xới đất mặt',
+        at: addDaysIso(today, -1),
+        note: 'Sau mưa đất bị nén.',
+        createdAt: addDaysIso(today, -1),
+      },
+      {
+        id: createGardenId('care'),
+        plantId: roseId,
+        kind: 'fertilize',
+        at: addDaysIso(today, -5),
+        note: 'Bón hữu cơ quanh gốc.',
+        createdAt: addDaysIso(today, -5),
+      },
+      {
+        id: createGardenId('care'),
+        plantId: roseId,
+        kind: 'prune',
+        at: addDaysIso(today, -5),
+        note: 'Cắt cành già, lá vàng.',
+        createdAt: addDaysIso(today, -5),
+      },
+      {
+        id: createGardenId('care'),
+        plantId: maiId,
+        kind: 'water',
+        at: today,
+        createdAt: today,
+      },
+      {
+        id: createGardenId('care'),
+        plantId: maiId,
+        kind: 'prune',
+        at: addDaysIso(today, -1),
+        note: 'Bỏ cành vượt.',
+        createdAt: addDaysIso(today, -1),
+      },
+      {
+        id: createGardenId('care'),
+        plantId: basilId,
+        kind: 'water',
+        at: addDaysIso(today, -1),
+        createdAt: addDaysIso(today, -1),
+      },
+      {
+        id: createGardenId('care'),
+        plantId: basilId,
+        kind: 'other',
+        action: 'Ngắt ngọn',
+        at: addDaysIso(today, -5),
         createdAt: addDaysIso(today, -5),
       },
     ],

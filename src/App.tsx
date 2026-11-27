@@ -2,15 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { App as F7App, Views, View, Toolbar, Link, f7, f7ready } from 'framework7-react';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
 import { CatalogProvider } from './data/CatalogContext';
+import { FoodProvider } from './data/FoodContext';
 import { GardenProvider } from './data/GardenContext';
 import { InventoryProvider } from './data/InventoryContext';
 import { showAppTabbar } from './utils/tabbar';
 import routes from './routes';
 
 const TABS = [
-  { view: '#view-warehouse', root: '/warehouse/', icon: 'shippingbox_fill', label: 'Kho' },
+  { view: '#view-warehouse', root: '/warehouse/', icon: 'shippingbox_fill', label: 'Thiết bị' },
   { view: '#view-garden', root: '/garden/', icon: 'tree', label: 'Chăm vườn' },
-  { view: '#view-rooms', root: '/rooms/', icon: 'house_fill', label: 'Nhà' },
+  { view: '#view-food', root: '/food/', icon: 'cart_fill', label: 'Thực phẩm' },
   { view: '#view-stats', root: '/stats/', icon: 'chart_bar_alt_fill', label: 'Tổng quan' },
 ] as const;
 
@@ -130,9 +131,9 @@ function AppShell() {
           onTabShow={() => setActiveIndex(1)}
         />
         <View
-          id="view-rooms"
+          id="view-food"
           tab
-          url="/rooms/"
+          url="/food/"
           iosSwipeBack
           onTabShow={() => setActiveIndex(2)}
         />
@@ -154,7 +155,9 @@ export default function App() {
       <CatalogProvider>
         <InventoryProvider>
           <GardenProvider>
-            <AppShell />
+            <FoodProvider>
+              <AppShell />
+            </FoodProvider>
           </GardenProvider>
         </InventoryProvider>
       </CatalogProvider>

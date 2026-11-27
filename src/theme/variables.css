@@ -252,6 +252,15 @@ body::-webkit-scrollbar,
   background: color-mix(in srgb, var(--ql-danger) 12%, transparent) !important;
 }
 
+.navbar a.ql-nav-btn--accent,
+.navbar a.ql-nav-btn--accent .icon {
+  color: var(--ql-brand) !important;
+}
+
+.navbar a.ql-nav-btn--accent:active {
+  background: color-mix(in srgb, var(--ql-brand) 12%, transparent) !important;
+}
+
 .navbar .left .link .icon,
 .navbar .right .link .icon,
 .navbar a.ql-nav-btn .icon,
@@ -471,6 +480,21 @@ body.ql-no-tabbar .ql-tabbar {
   color: var(--ql-brand);
   font-weight: 600;
   font-size: 0.88rem;
+  text-decoration: none;
+}
+
+button.ql-text-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--ql-brand);
+  cursor: pointer;
+  text-align: left;
 }
 
 /* —— In-content sticky headers (home greet, custom page headers) —— */
@@ -764,7 +788,8 @@ a.ql-add-btn.link {
   display: none;
 }
 
-.ql-search-field__clear {
+.ql-search-field__clear,
+.ql-search-field__mic {
   appearance: none;
   border: none;
   background: transparent;
@@ -778,13 +803,29 @@ a.ql-add-btn.link {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
+  border-radius: 50%;
 }
 
-.ql-search-field__clear .icon {
+.ql-search-field__clear .icon,
+.ql-search-field__mic .icon {
   font-size: 18px;
   width: 18px;
   height: 18px;
   color: inherit;
+}
+
+.ql-search-field__mic:active {
+  background: rgb(20 32 28 / 8%);
+}
+
+.ql-search-field__mic.is-on {
+  color: var(--ql-danger);
+  background: color-mix(in srgb, var(--ql-danger) 12%, transparent);
+}
+
+.ql-search-field.is-listening {
+  border-color: color-mix(in srgb, var(--ql-danger) 40%, var(--ql-border-strong));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ql-danger) 12%, transparent);
 }
 
 .ql-search {
@@ -1014,6 +1055,68 @@ html.dark .ql-item__meta {
   border: 1px solid var(--ql-border);
   background: var(--ql-sheet-bg);
   box-shadow: var(--ql-shadow-sm);
+}
+
+.ql-loc--btn {
+  appearance: none;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 148px;
+}
+
+.ql-loc--btn.is-active {
+  border-color: color-mix(in srgb, var(--ql-brand) 45%, var(--ql-border));
+  box-shadow: 0 0 0 2px var(--ql-brand-soft);
+}
+
+.ql-food-item__mark {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  font-weight: 750;
+  background: var(--ql-brand-soft);
+  color: var(--ql-brand);
+}
+
+.ql-food-item__mark[data-place='fridge'] {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.ql-food-item__mark[data-place='freezer'] {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.ql-food-item__mark[data-place='shelf'] {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.ql-food-item__mark[data-place='pantry'] {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.ql-food-item__place {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ql-ink-muted);
+}
+
+.ql-food-item--soon {
+  border-color: color-mix(in srgb, #d97706 35%, var(--ql-border));
+}
+
+.ql-food-item--expired {
+  border-color: color-mix(in srgb, #dc2626 40%, var(--ql-border));
 }
 
 .ql-loc__count {
@@ -2002,7 +2105,7 @@ html.dark .ql-loan-banner:not(.ql-loan-banner--free) {
 
 .ql-garden-task-list,
 .ql-garden-plant-list,
-.ql-garden-note-list {
+.ql-garden-job-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2033,7 +2136,7 @@ html.dark .ql-loan-banner:not(.ql-loan-banner--free) {
   color: var(--ql-brand);
 }
 
-.ql-garden-task__icon[data-kind='mow'] {
+.ql-garden-task__icon[data-kind='job'] {
   background: #ecfdf5;
   color: #047857;
 }
@@ -2043,8 +2146,8 @@ html.dark .ql-loan-banner:not(.ql-loan-banner--free) {
   color: #0369a1;
 }
 
-html[data-theme='dark'] .ql-garden-task__icon[data-kind='mow'],
-html.dark .ql-garden-task__icon[data-kind='mow'] {
+html[data-theme='dark'] .ql-garden-task__icon[data-kind='job'],
+html.dark .ql-garden-task__icon[data-kind='job'] {
   background: rgb(16 185 129 / 16%);
   color: #34d399;
 }
@@ -2078,103 +2181,18 @@ html.dark .ql-garden-task__icon[data-kind='water'] {
   flex-shrink: 0;
 }
 
-.ql-garden-mow {
-  padding: 18px;
-  border-radius: 20px;
-  border: 1px solid var(--ql-border);
-  background: var(--ql-sheet-bg);
-  box-shadow: var(--ql-shadow-sm);
-}
-
-.ql-garden-mow.is-due {
-  border-color: color-mix(in srgb, var(--ql-brand) 40%, var(--ql-border));
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ql-brand-soft) 55%, var(--ql-sheet-bg)), var(--ql-sheet-bg));
-}
-
-.ql-garden-mow__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.ql-garden-mow__label {
-  margin: 0 0 4px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ql-brand);
-}
-
-.ql-garden-mow__title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  color: var(--ql-ink);
-}
-
-.ql-garden-mow__badge {
-  appearance: none;
-  border: 1px solid var(--ql-border);
-  background: var(--ql-surface);
-  color: var(--ql-ink-muted);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  padding: 6px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.ql-garden-mow__meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 0 0 12px;
-}
-
-.ql-garden-mow__meta div {
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--ql-surface);
-}
-
-.ql-garden-mow__meta dt {
-  margin: 0 0 4px;
-  font-size: 0.72rem;
-  color: var(--ql-ink-muted);
-  font-weight: 600;
-}
-
-.ql-garden-mow__meta dd {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--ql-ink);
-}
-
-.ql-garden-mow__note {
-  margin: 0 0 14px;
-  font-size: 0.86rem;
-  line-height: 1.45;
-  color: var(--ql-ink-muted);
-}
-
-.ql-garden-mow__actions .button {
-  width: 100%;
-  margin: 0;
-}
-
 .ql-garden-plant {
   padding: 14px;
   border-radius: 18px;
   border: 1px solid var(--ql-border);
   background: var(--ql-sheet-bg);
   box-shadow: var(--ql-shadow-sm);
+}
+
+.ql-garden-plant__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 
 .ql-garden-plant.is-due {
@@ -2243,50 +2261,612 @@ html.dark .ql-garden-task__icon[data-kind='water'] {
   margin: 0;
 }
 
-.ql-garden-note {
+.ql-garden-job {
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--ql-border);
   background: var(--ql-sheet-bg);
+  box-shadow: var(--ql-shadow-sm);
 }
 
-.ql-garden-note__head {
+.ql-garden-job--done {
+  box-shadow: none;
+  opacity: 0.92;
+}
+
+.ql-garden-job__head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
-.ql-garden-note__head h3 {
+.ql-garden-job__due {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--ql-brand);
+}
+
+.ql-garden-job__due .icon {
+  font-size: 14px;
+}
+
+.ql-garden-job__head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 750;
+  color: var(--ql-ink);
+}
+
+.ql-garden-job__done-icon {
+  flex-shrink: 0;
+  color: #059669;
+  font-size: 22px;
+}
+
+.ql-garden-job__detail {
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--ql-ink-muted);
+  white-space: pre-wrap;
+}
+
+.ql-garden-job__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ql-garden-job__actions .button {
+  margin: 0;
+}
+
+.ql-garden-job .ql-text-danger {
+  padding: 0;
+  font-size: 0.82rem;
+}
+
+.ql-job-date-picker {
+  appearance: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ql-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ql-job-date-picker .icon {
+  color: var(--ql-brand);
+  font-size: 20px;
+}
+
+/* —— Framework7 calendar (sheet) —— */
+:root {
+  --f7-calendar-sheet-bg-color: var(--ql-sheet-bg);
+  --f7-calendar-selected-bg-color: var(--ql-brand);
+  --f7-calendar-selected-text-color: #fff;
+  --f7-calendar-today-bg-color: var(--ql-brand-soft);
+  --f7-calendar-today-text-color: var(--ql-brand);
+  --f7-calendar-day-text-color: var(--ql-ink);
+  --f7-calendar-prev-next-text-color: color-mix(in srgb, var(--ql-ink-muted) 55%, transparent);
+  --f7-calendar-week-header-text-color: var(--ql-ink-muted);
+  --f7-calendar-header-font-size: 1.05rem;
+  --f7-calendar-header-font-weight: 750;
+  --f7-calendar-header-link-color: var(--ql-brand);
+  --f7-calendar-footer-link-color: var(--ql-brand);
+  --f7-calendar-disabled-text-color: color-mix(in srgb, var(--ql-ink-muted) 35%, transparent);
+}
+
+.calendar-sheet.ql-calendar {
+  /* F7 uses --f7-calendar-height for the whole sheet (header+toolbar+grid) */
+  --f7-calendar-height: 420px;
+  border-radius: 22px 22px 0 0;
+  overflow: hidden;
+  box-shadow: 0 -8px 28px rgb(28 36 34 / 12%);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.sheet-backdrop.backdrop-in,
+.popup-backdrop.backdrop-in {
+  background: rgb(20 32 28 / 48%);
+  opacity: 1;
+}
+
+html[data-theme='dark'] .sheet-backdrop.backdrop-in,
+html.dark .sheet-backdrop.backdrop-in,
+html[data-theme='dark'] .popup-backdrop.backdrop-in,
+html.dark .popup-backdrop.backdrop-in {
+  background: rgb(0 0 0 / 62%);
+}
+
+.ql-calendar .calendar-header {
+  padding: 12px 16px 4px;
+  color: var(--ql-ink);
+}
+
+.ql-calendar .calendar-header a.link {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--ql-brand-soft);
+  color: var(--ql-brand);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.ql-calendar .calendar-header a.link .icon {
+  display: none;
+}
+
+.ios .ql-calendar .toolbar {
+  margin-bottom: 6px !important;
+  background: transparent !important;
+  height: var(--f7-toolbar-height);
+  flex-shrink: 0;
+}
+
+.ios .ql-calendar .toolbar:after,
+.ios .ql-calendar .toolbar:before {
+  display: none !important;
+}
+
+.ios .ql-calendar .toolbar .calendar-month-selector,
+.ios .ql-calendar .toolbar .calendar-year-selector {
+  max-width: 46%;
+  box-shadow: none !important;
+}
+
+.ios .ql-calendar .toolbar .calendar-month-selector .link,
+.ios .ql-calendar .toolbar .calendar-year-selector .link {
+  color: var(--ql-brand);
+  box-shadow: none !important;
+}
+
+.ios .ql-calendar .toolbar .current-month-value,
+.ios .ql-calendar .toolbar .current-year-value {
+  color: var(--ql-ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.ql-calendar .calendar-day-number {
+  font-weight: 600;
+}
+
+.ql-calendar .calendar-day-selected-left:before,
+.ql-calendar .calendar-day-selected-range:before,
+.ql-calendar .calendar-day-selected-right:before {
+  display: none !important;
+  content: none !important;
+}
+
+.ql-calendar .calendar-day-selected .calendar-day-number {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ql-brand) 18%, transparent);
+}
+
+@media (max-width: 380px) {
+  .calendar-sheet.ql-calendar {
+    --f7-calendar-height: 400px;
+    --f7-calendar-day-size: 28px;
+    --f7-calendar-day-font-size: 13px;
+    --f7-calendar-header-font-size: 0.95rem;
+  }
+
+  .ios .ql-calendar .toolbar .current-month-value,
+  .ios .ql-calendar .toolbar .current-year-value {
+    font-size: 0.82rem;
+  }
+}
+
+.ql-plant-detail {
+  padding-bottom: 8px;
+}
+
+.ql-plant-detail__spot {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  color: var(--ql-ink-muted);
+}
+
+.ql-plant-detail__section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 750;
+  color: var(--ql-ink);
+}
+
+.ql-plant-detail__actions,
+.ql-plant-detail__history {
+  margin-top: 18px;
+}
+
+.ql-plant-detail__care-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ql-plant-detail__care-btns .button {
+  margin: 0;
+}
+
+.ql-plant-history-groups {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ql-plant-history-group__date {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ql-ink-muted);
+}
+
+.ql-plant-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ql-plant-timeline__item {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 12px;
+  position: relative;
+}
+
+.ql-plant-timeline__item + .ql-plant-timeline__item {
+  margin-top: 4px;
+}
+
+.ql-plant-timeline__rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 14px;
+}
+
+.ql-plant-timeline__item:not(:last-child) .ql-plant-timeline__rail::after {
+  content: '';
+  position: absolute;
+  top: 26px;
+  bottom: -18px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--ql-border-strong) 70%, transparent);
+}
+
+.ql-plant-timeline__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ql-brand);
+  box-shadow: 0 0 0 3px var(--ql-brand-soft);
+  z-index: 1;
+}
+
+.ql-plant-timeline__item[data-kind='water'] .ql-plant-timeline__dot {
+  background: #0284c7;
+  box-shadow: 0 0 0 3px #e0f2fe;
+}
+
+.ql-plant-timeline__item[data-kind='fertilize'] .ql-plant-timeline__dot {
+  background: #059669;
+  box-shadow: 0 0 0 3px #ecfdf5;
+}
+
+.ql-plant-timeline__item[data-kind='prune'] .ql-plant-timeline__dot {
+  background: #c2410c;
+  box-shadow: 0 0 0 3px #fff7ed;
+}
+
+.ql-plant-timeline__item[data-kind='other'] .ql-plant-timeline__dot {
+  background: #7c3aed;
+  box-shadow: 0 0 0 3px #f5f3ff;
+}
+
+.ql-plant-timeline__card {
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-sheet-bg);
+}
+
+.ql-plant-timeline__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ql-plant-timeline__delete {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #b91c1c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ql-plant-timeline__delete .icon {
+  font-size: 18px;
+}
+
+.ql-plant-timeline__title {
   margin: 0;
   font-size: 0.98rem;
   font-weight: 750;
   color: var(--ql-ink);
 }
 
-.ql-garden-note__head time {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  color: var(--ql-ink-muted);
-}
-
-.ql-garden-note__plant {
-  margin: 0 0 6px;
-  font-size: 0.78rem;
-  font-weight: 650;
-  color: var(--ql-brand);
-}
-
-.ql-garden-note__body {
-  margin: 0 0 10px;
-  font-size: 0.9rem;
-  line-height: 1.5;
+.ql-plant-timeline__note {
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
   color: var(--ql-ink-muted);
   white-space: pre-wrap;
 }
 
-.ql-garden-note .ql-text-danger {
+/* —— Manage pages (categories / locations) —— */
+.ql-manage {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px 16px 28px;
+}
+
+.ql-manage > .ql-page-intro {
+  margin-bottom: 14px;
+}
+
+.ql-manage-form {
+  margin: 0 0 22px;
+  padding: 14px 12px 10px;
+  border-radius: 18px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-sheet-bg);
+  box-shadow: var(--ql-shadow-sm);
+}
+
+.ql-manage-form__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 4px 12px;
+}
+
+.ql-manage-form__head > .icon {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--ql-brand-soft);
+  color: var(--ql-brand);
+  font-size: 18px;
+}
+
+.ql-manage-form__head strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ql-ink);
+}
+
+.ql-manage-form__head span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--ql-ink-muted);
+}
+
+.ql-manage-form .ql-form-list {
+  margin: 0;
+}
+
+.ql-manage-form .ql-form-error {
+  margin: 8px 4px 4px;
+}
+
+.ql-manage-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 2px 10px;
+}
+
+.ql-manage-list-head h2 {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ql-ink-muted);
+}
+
+.ql-manage-list-head span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ql-ink-muted);
+}
+
+.ql-manage-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--ql-border-strong);
+  color: var(--ql-ink-muted);
+  text-align: center;
+}
+
+.ql-manage-empty .icon {
+  font-size: 28px;
+  color: var(--ql-brand);
+  opacity: 0.7;
+}
+
+.ql-manage-empty p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.ql-manage-list {
+  list-style: none;
+  margin: 0;
   padding: 0;
-  font-size: 0.82rem;
+  border-radius: 18px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-sheet-bg);
+  overflow: hidden;
+  box-shadow: var(--ql-shadow-sm);
+}
+
+.ql-manage-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px 12px 12px;
+  border-bottom: 1px solid var(--ql-border);
+}
+
+.ql-manage-item:last-child {
+  border-bottom: 0;
+}
+
+.ql-manage-item.is-active {
+  background: color-mix(in srgb, var(--ql-brand-soft) 55%, var(--ql-sheet-bg));
+}
+
+.ql-manage-item__icon {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--ql-surface);
+  color: var(--ql-brand);
+  font-size: 18px;
+}
+
+.ql-manage-item__icon[data-kind='warehouse'] {
+  color: #0f766e;
+}
+
+.ql-manage-item__icon[data-kind='room'] {
+  color: #0369a1;
+}
+
+.ql-manage-item__icon[data-kind='garden'] {
+  color: #15803d;
+}
+
+html[data-theme='dark'] .ql-manage-item__icon[data-kind='room'],
+html.dark .ql-manage-item__icon[data-kind='room'] {
+  color: #7dd3fc;
+}
+
+html[data-theme='dark'] .ql-manage-item__icon[data-kind='garden'],
+html.dark .ql-manage-item__icon[data-kind='garden'] {
+  color: #4ade80;
+}
+
+.ql-manage-item__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ql-manage-item__body strong {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--ql-ink);
+}
+
+.ql-manage-item__body span {
+  font-size: 0.8rem;
+  color: var(--ql-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ql-manage-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.ql-icon-action {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ql-ink-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.ql-icon-action .icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.ql-icon-action:active {
+  background: rgb(20 32 28 / 8%);
+}
+
+.ql-icon-action--danger {
+  color: var(--ql-danger);
+}
+
+.ql-icon-action--danger:active {
+  background: color-mix(in srgb, var(--ql-danger) 12%, transparent);
 }

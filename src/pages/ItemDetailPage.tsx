@@ -23,11 +23,9 @@ export function ItemDetailPage({ f7route, f7router }: Props) {
   const item = getItemById(id);
 
   const backTab =
-    item?.locationKind === 'room'
-      ? '/rooms/'
-      : item?.locationKind === 'garden'
-        ? '/garden/'
-        : '/warehouse/';
+    item?.locationKind === 'garden'
+      ? '/garden/'
+      : '/warehouse/';
 
   const confirmDelete = () => {
     if (!item) return;

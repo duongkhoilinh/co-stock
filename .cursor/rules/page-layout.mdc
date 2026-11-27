@@ -1,0 +1,49 @@
+---
+description: Sticky header/footer layout for all Framework7 pages
+globs: src/pages/**/*.tsx,src/App.tsx,src/components/AppNavbar.tsx
+alwaysApply: true
+---
+
+# Page layout — sticky header & footer
+
+Every page must keep **header and footer visible while content scrolls**.
+
+## Structure
+
+```tsx
+<Page name="example" /* + tabbar show/hide handlers if needed */>
+  {/* HEADER — required slot="fixed" so F7 keeps it outside .page-content */}
+  <AppNavbar slot="fixed" title="…" />
+  {/* or custom sticky: <header className="ql-page-header">…</header> inside content */}
+
+  {/* FOOTER (optional) — F7 Toolbar as direct Page child */}
+  <Toolbar bottom slot="fixed" className="ql-form-toolbar">
+    <Button fill large round>Lưu</Button>
+  </Toolbar>
+
+  {/* BODY — only this area scrolls */}
+  <div className="ql-page-shell">{/* content */}</div>
+</Page>
+```
+
+## Rules
+
+- Always `<AppNavbar slot="fixed" … />` as a **direct** child of `<Page>`. Missing `slot="fixed"` puts the header inside `.page-content` and it scrolls away.
+- Do **not** wrap `AppNavbar` in extra divs.
+- Custom in-content headers: `className="ql-page-header"` (or `ql-greet` on home).
+- Bottom actions: F7 `<Toolbar bottom slot="fixed" className="ql-form-toolbar">` as direct `Page` child — always sticky.
+- Tab roots: `showAppTabbar`; form/detail: `hideAppTabbar` on enter, restore on leave.
+- Content padding ≈ **16px**; toolbar inset via `.ql-form-toolbar` padding.
+
+## Anti-patterns
+
+```tsx
+// ❌ Scrolls away (no slot="fixed")
+<AppNavbar title="…" />
+
+// ❌ Scrolls away (wrapped)
+<div><AppNavbar slot="fixed" title="…" /></div>
+
+// ❌ Footer buried in content
+<form>…<Button>Lưu</Button></form>
+```

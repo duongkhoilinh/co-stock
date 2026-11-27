@@ -1,25 +1,28 @@
 import { useMemo, useState } from 'react';
 import { Page, Link, Icon } from 'framework7-react';
 import { ItemList } from '../components/ItemList';
+import { SearchField } from '../components/SearchField';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useInventory } from '../data/InventoryContext';
+import { locationKindLabel } from '../utils/labels';
 import { showAppTabbar } from '../utils/tabbar';
 
 export function WarehousePage() {
-  const { getItemsByKind, loading, error, refresh } = useInventory();
+  const { items, loading, error, refresh } = useInventory();
   const [query, setQuery] = useState('');
 
-  const warehouseAll = useMemo(() => getItemsByKind('warehouse'), [getItemsByKind]);
-  const warehouseItems = useMemo(() => {
+  const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return warehouseAll;
-    return warehouseAll.filter(
+    if (!q) return items;
+    return items.filter(
       (item) =>
         item.name.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
+        item.locationLabel.toLowerCase().includes(q) ||
+        locationKindLabel[item.locationKind].toLowerCase().includes(q) ||
         item.borrowedBy?.toLowerCase().includes(q),
     );
-  }, [warehouseAll, query]);
+  }, [items, query]);
 
   return (
     <Page name="warehouse" onPageBeforeIn={showAppTabbar} onPageAfterIn={showAppTabbar}>
@@ -30,7 +33,7 @@ export function WarehousePage() {
         </div>
         <div className="ql-greet__actions">
           <ThemeToggle chip />
-          <Link href="/item/new/?kind=warehouse" className="ql-add-btn" aria-label="Thêm món">
+          <Link href="/item/new/" className="ql-add-btn" aria-label="Thêm thiết bị">
             <Icon f7="plus" />
             <span>Thêm</span>
           </Link>
@@ -47,38 +50,23 @@ export function WarehousePage() {
         </p>
       ) : null}
 
-      <div className="ql-search-field">
-        <Icon f7="search" aria-hidden />
-        <input
-          type="text"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="Tìm dụng cụ, người mượn..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Tìm kiếm"
-        />
-        {query ? (
-          <button
-            type="button"
-            className="ql-search-field__clear"
-            onClick={() => setQuery('')}
-            aria-label="Xóa tìm kiếm"
-          >
-            <Icon f7="xmark_circle_fill" />
-          </button>
-        ) : null}
-      </div>
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder="Tìm thiết bị, vị trí, người mượn..."
+        ariaLabel="Tìm kiếm thiết bị"
+      />
 
       <div className="ql-section-head">
-        <h2>Kho đồ dùng</h2>
-        <span className="ql-section-head__meta">{warehouseItems.length} món</span>
+        <h2>Tất cả thiết bị</h2>
+        <span className="ql-section-head__meta">{filteredItems.length} món</span>
       </div>
 
-      <ItemList items={warehouseItems} />
+      <ItemList
+        items={filteredItems}
+        emptyTitle="Chưa có thiết bị"
+        emptyDescription="Thêm thiết bị hoặc dụng cụ ở kho, trong nhà hay vườn để bắt đầu theo dõi."
+      />
     </Page>
   );
 }

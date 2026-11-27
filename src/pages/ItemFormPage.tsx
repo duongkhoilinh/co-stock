@@ -102,7 +102,7 @@ function itemToForm(item: InventoryItem, locations: DeviceLocation[]): FormState
 }
 
 function tabForKind(kind: LocationKind) {
-  if (kind === 'room') return '/rooms/';
+  if (kind === 'room') return '/warehouse/';
   if (kind === 'garden') return '/garden/';
   return '/warehouse/';
 }

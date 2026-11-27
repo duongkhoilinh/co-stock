@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Page, List, ListInput, Button, Toolbar, f7 } from 'framework7-react';
+import { Page, List, ListInput, Link, Icon, f7 } from 'framework7-react';
 import { AppNavbar } from '../components/AppNavbar';
 import { FormSelect } from '../components/FormSelect';
 import { useCatalog } from '../data/CatalogContext';
@@ -11,6 +11,12 @@ import { hideAppTabbar } from '../utils/tabbar';
 const kindOptions = (
   Object.entries(locationKindLabel) as [LocationKind, string][]
 ).map(([value, label]) => ({ value, label }));
+
+const kindIcon: Record<LocationKind, string> = {
+  warehouse: 'shippingbox_fill',
+  room: 'house_fill',
+  garden: 'tree',
+};
 
 export function LocationsPage() {
   const {
@@ -43,6 +49,7 @@ export function LocationsPage() {
     setLabel(location.label);
     setDescription(location.description);
     setFormError('');
+    document.getElementById('location-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const onSubmit = async (event: FormEvent) => {
@@ -73,6 +80,11 @@ export function LocationsPage() {
         });
       }
       resetForm();
+      f7.toast.show({
+        text: editing ? 'Đã cập nhật vị trí' : 'Đã thêm vị trí',
+        position: 'center',
+        closeTimeout: 1600,
+      });
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Không lưu được vị trí.');
     } finally {
@@ -93,26 +105,48 @@ export function LocationsPage() {
     });
   };
 
+  const canSave = Boolean(label.trim()) && !saving;
+
   return (
     <Page
       name="locations"
-      className="ql-form-page"
       onPageBeforeIn={hideAppTabbar}
       onPageAfterIn={hideAppTabbar}
     >
-      <AppNavbar slot="fixed" title="Vị trí" back backHref="/stats/" />
+      <AppNavbar
+        slot="fixed"
+        title="Vị trí"
+        back
+        backHref="/stats/"
+        showThemeToggle={false}
+        right={
+          <>
+            {editing ? (
+              <Link
+                iconOnly
+                iconF7="xmark"
+                className="ql-nav-btn"
+                aria-label="Hủy sửa"
+                onClick={resetForm}
+              />
+            ) : null}
+            <Link
+              iconOnly
+              iconF7={saving ? 'arrow_2_circlepath' : 'checkmark'}
+              className={`ql-nav-btn${canSave ? ' ql-nav-btn--accent' : ''}`}
+              aria-label={editing ? 'Cập nhật vị trí' : 'Thêm vị trí'}
+              onClick={() => {
+                if (!canSave) return;
+                const formEl = document.getElementById('location-form') as HTMLFormElement | null;
+                formEl?.requestSubmit();
+              }}
+            />
+          </>
+        }
+      />
 
-      <Toolbar bottom slot="fixed" className="ql-form-toolbar">
-        <Button fill large round className="ql-form-footer__btn" disabled={saving} onClick={() => {
-          const formEl = document.getElementById('location-form') as HTMLFormElement | null;
-          formEl?.requestSubmit();
-        }}>
-          {saving ? 'Đang lưu…' : editing ? 'Cập nhật' : 'Thêm vị trí'}
-        </Button>
-      </Toolbar>
-
-      <div className="ql-page-shell">
-        <p className="ql-page-intro">Kho, bếp, sân sau… — dùng khi gán vị trí cho thiết bị.</p>
+      <div className="ql-manage">
+        <p className="ql-page-intro">Kho, bếp, sân sau… — gán cho thiết bị.</p>
         {loading ? <p className="ql-page-intro">Đang tải…</p> : null}
         {error ? (
           <p className="ql-form-error">
@@ -122,80 +156,90 @@ export function LocationsPage() {
             </button>
           </p>
         ) : null}
-      </div>
 
-      <form id="location-form" className="ql-form" onSubmit={(e) => void onSubmit(e)}>
-        <List className="ql-form-list">
-          <li className="ql-form-select-li">
-            <FormSelect
-              label="Khu vực"
-              value={kind}
-              options={kindOptions}
-              onChange={(value) => setKind(value as LocationKind)}
+        <form id="location-form" className="ql-manage-form" onSubmit={(e) => void onSubmit(e)}>
+          <div className="ql-manage-form__head">
+            <Icon f7={editing ? 'pencil' : 'mappin_and_ellipse'} />
+            <div>
+              <strong>{editing ? 'Sửa vị trí' : 'Thêm vị trí'}</strong>
+              {editing ? <span>{editing.label}</span> : <span>Nhập tên rồi bấm ✓ trên header</span>}
+            </div>
+          </div>
+          <List className="ql-form-list">
+            <li className="ql-form-select-li">
+              <FormSelect
+                label="Khu vực"
+                value={kind}
+                options={kindOptions}
+                onChange={(value) => setKind(value as LocationKind)}
+              />
+            </li>
+            <ListInput
+              label="Tên vị trí *"
+              type="text"
+              placeholder="VD: Nhà kho chính / Bếp"
+              value={label}
+              onInput={(e) => setLabel((e.target as HTMLInputElement).value)}
             />
-          </li>
-          <ListInput
-            label="Tên vị trí *"
-            type="text"
-            placeholder="VD: Nhà kho chính / Bếp / Sân sau"
-            value={label}
-            onInput={(e) => setLabel((e.target as HTMLInputElement).value)}
-          />
-          <ListInput
-            label="Mô tả"
-            type="textarea"
-            placeholder="Ghi chú ngắn…"
-            value={description}
-            onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
-          />
-        </List>
-        {editing ? (
-          <p className="ql-page-intro" style={{ paddingTop: 0 }}>
-            Đang sửa: <strong>{editing.label}</strong>{' '}
-            <button type="button" className="ql-text-link" onClick={resetForm}>
-              Hủy
-            </button>
-          </p>
-        ) : null}
-        {formError ? <p className="ql-form-error">{formError}</p> : null}
-      </form>
+            <ListInput
+              label="Mô tả"
+              type="textarea"
+              placeholder="Ghi chú ngắn…"
+              value={description}
+              onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
+            />
+          </List>
+          {formError ? <p className="ql-form-error">{formError}</p> : null}
+        </form>
 
-      <div className="ql-section-head">
-        <h2>Danh sách</h2>
-        <span className="ql-muted" style={{ fontSize: '0.85rem' }}>
-          {locations.length} vị trí
-        </span>
-      </div>
+        <div className="ql-manage-list-head">
+          <h2>Danh sách</h2>
+          <span>{locations.length}</span>
+        </div>
 
-      <div className="ql-sheet">
         {locations.length === 0 ? (
-          <div className="ql-sheet__row">
-            <span>Chưa có vị trí</span>
+          <div className="ql-manage-empty">
+            <Icon f7="mappin" />
+            <p>Chưa có vị trí</p>
           </div>
         ) : (
-          locations.map((location) => (
-            <div key={location.id} className="ql-sheet__row ql-sheet__row--stack">
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem' }}>
-                <strong>{location.label}</strong>
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <button type="button" className="ql-text-link" onClick={() => startEdit(location)}>
-                    Sửa
+          <ul className="ql-manage-list">
+            {locations.map((location) => (
+              <li
+                key={location.id}
+                className={`ql-manage-item${editing?.id === location.id ? ' is-active' : ''}`}
+              >
+                <div className="ql-manage-item__icon" data-kind={location.kind} aria-hidden>
+                  <Icon f7={kindIcon[location.kind]} />
+                </div>
+                <div className="ql-manage-item__body">
+                  <strong>{location.label}</strong>
+                  <span>
+                    {locationKindLabel[location.kind]}
+                    {location.description ? ` · ${location.description}` : ''}
+                  </span>
+                </div>
+                <div className="ql-manage-item__actions">
+                  <button
+                    type="button"
+                    className="ql-icon-action"
+                    aria-label={`Sửa ${location.label}`}
+                    onClick={() => startEdit(location)}
+                  >
+                    <Icon f7="pencil" />
                   </button>
                   <button
                     type="button"
-                    className="ql-text-danger"
+                    className="ql-icon-action ql-icon-action--danger"
+                    aria-label={`Xóa ${location.label}`}
                     onClick={() => confirmDelete(location)}
                   >
-                    Xóa
+                    <Icon f7="trash" />
                   </button>
                 </div>
-              </div>
-              <span>
-                {locationKindLabel[location.kind]}
-                {location.description ? ` · ${location.description}` : ''}
-              </span>
-            </div>
-          ))
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </Page>
