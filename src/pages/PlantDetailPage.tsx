@@ -204,6 +204,10 @@ export function PlantDetailPage({ f7route, f7router }: Props) {
       </Toolbar>
 
       <div className="ql-detail ql-plant-detail">
+        {plant.photoDataUrl ? (
+          <img src={plant.photoDataUrl} alt={plant.name} className="ql-detail-photo" />
+        ) : null}
+
         <header className="ql-detail-head">
           <p className="ql-kicker">{plantKindLabel[plant.kind]}</p>
           <h1 className="ql-detail-title">{plant.name}</h1>

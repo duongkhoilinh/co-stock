@@ -6,8 +6,8 @@ export interface FoodItem {
   name: string;
   /** Công dụng / dùng để làm gì (tuỳ chọn) */
   purpose?: string;
-  /** Hạn sử dụng YYYY-MM-DD */
-  expiresAt: string;
+  /** Hạn sử dụng YYYY-MM-DD; thiếu = không hết hạn */
+  expiresAt?: string;
   place: FoodPlace;
   note?: string;
   createdAt: string;

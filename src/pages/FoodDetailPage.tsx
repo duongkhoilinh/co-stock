@@ -23,16 +23,37 @@ function formatViDate(iso?: string) {
 
 export function FoodDetailPage({ f7route, f7router }: Props) {
   const id = f7route.params.id ?? '';
-  const { getById, removeItem } = useFood();
+  const { getById, removeItem, loading } = useFood();
   const item = getById(id);
 
   const confirmDelete = () => {
     if (!item) return;
     f7.dialog.confirm(`Xóa “${item.name}” khỏi danh sách thực phẩm?`, 'Xóa', () => {
-      removeItem(item.id);
-      f7router.back('/food/', { force: true });
+      void (async () => {
+        try {
+          await removeItem(item.id);
+          f7router.back('/food/', { force: true });
+        } catch (err) {
+          f7.dialog.alert(err instanceof Error ? err.message : 'Không xóa được trên Supabase.');
+        }
+      })();
     });
   };
+
+  if (loading && !item) {
+    return (
+      <Page
+        name="food-loading"
+        onPageBeforeIn={hideAppTabbar}
+        onPageAfterIn={hideAppTabbar}
+      >
+        <AppNavbar slot="fixed" title="Chi tiết" back backHref="/food/" />
+        <div className="ql-page-shell">
+          <p className="ql-page-intro">Đang tải từ Supabase…</p>
+        </div>
+      </Page>
+    );
+  }
 
   if (!item) {
     return (
@@ -116,7 +137,9 @@ export function FoodDetailPage({ f7route, f7router }: Props) {
           ) : null}
           <div className="ql-sheet__row">
             <span>Hạn sử dụng</span>
-            <strong className="ql-mono">{formatViDate(item.expiresAt)}</strong>
+            <strong className="ql-mono">
+              {item.expiresAt ? formatViDate(item.expiresAt) : 'Không hết hạn'}
+            </strong>
           </div>
           <div className="ql-sheet__row">
             <span>Vị trí</span>

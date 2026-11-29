@@ -1,19 +1,37 @@
 import { useRef, useState } from 'react';
 import { Button, Icon, f7 } from 'framework7-react';
 import { compressImageFile } from '../utils/image';
-import {
-  detectItemFromPhoto,
-  isAiDetectConfigured,
-  type ItemDetectionResult,
-} from '../utils/detectItem';
+import { detectItemFromPhoto, isAiDetectConfigured } from '../utils/detectItem';
+
+export interface PhotoDetectResult {
+  identified: boolean;
+  name: string;
+  confidence: number;
+  message?: string;
+}
 
 interface PhotoCaptureProps {
   photoDataUrl?: string;
   onPhotoChange: (dataUrl: string | undefined) => void;
-  onDetected: (result: ItemDetectionResult) => void;
+  onDetected: (result: PhotoDetectResult) => void;
+  /** Defaults to item/equipment detection. */
+  detect?: (dataUrl: string) => Promise<PhotoDetectResult>;
+  title?: string;
+  hint?: string;
+  alt?: string;
+  failHint?: string;
 }
 
-export function PhotoCapture({ photoDataUrl, onPhotoChange, onDetected }: PhotoCaptureProps) {
+export function PhotoCapture({
+  photoDataUrl,
+  onPhotoChange,
+  onDetected,
+  detect = detectItemFromPhoto as (dataUrl: string) => Promise<PhotoDetectResult>,
+  title = 'Ảnh thiết bị',
+  hint = 'Chụp hoặc chọn ảnh để AI gợi ý tên và danh mục.',
+  alt = 'Ảnh thiết bị',
+  failHint = 'Không xác định được rõ — hãy nhập tên và danh mục thủ công.',
+}: PhotoCaptureProps) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [detecting, setDetecting] = useState(false);
@@ -23,7 +41,7 @@ export function PhotoCapture({ photoDataUrl, onPhotoChange, onDetected }: PhotoC
     setDetecting(true);
     setStatus('Đang nhận diện bằng AI...');
     try {
-      const result = await detectItemFromPhoto(dataUrl);
+      const result = await detect(dataUrl);
       onDetected(result);
       if (result.identified) {
         setStatus(
@@ -35,10 +53,7 @@ export function PhotoCapture({ photoDataUrl, onPhotoChange, onDetected }: PhotoC
           closeTimeout: 2200,
         });
       } else {
-        setStatus(
-          result.message ||
-            'Không xác định được rõ — hãy nhập tên và danh mục thủ công.',
-        );
+        setStatus(result.message || failHint);
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Nhận diện thất bại.';
@@ -46,7 +61,6 @@ export function PhotoCapture({ photoDataUrl, onPhotoChange, onDetected }: PhotoC
       onDetected({
         identified: false,
         name: '',
-        category: '',
         confidence: 0,
         message,
       });
@@ -73,9 +87,9 @@ export function PhotoCapture({ photoDataUrl, onPhotoChange, onDetected }: PhotoC
   return (
     <section className="ql-photo">
       <div className="ql-photo__head">
-        <h2 className="ql-photo__title">Ảnh thiết bị</h2>
+        <h2 className="ql-photo__title">{title}</h2>
         <p className="ql-photo__hint">
-          Chụp hoặc chọn ảnh để AI gợi ý tên và danh mục.
+          {hint}
           {!isAiDetectConfigured() ? (
             <>
               {' '}
@@ -88,7 +102,7 @@ export function PhotoCapture({ photoDataUrl, onPhotoChange, onDetected }: PhotoC
 
       {photoDataUrl ? (
         <div className="ql-photo__preview-wrap">
-          <img src={photoDataUrl} alt="Ảnh thiết bị" className="ql-photo__preview" />
+          <img src={photoDataUrl} alt={alt} className="ql-photo__preview" />
         </div>
       ) : (
         <div className="ql-photo__empty">

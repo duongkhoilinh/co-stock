@@ -6,7 +6,6 @@ import { FormSelect } from '../components/FormSelect';
 import { useFood } from '../data/FoodContext';
 import type { FoodItem, FoodPlace } from '../types/food';
 import { foodPlaceOptions } from '../utils/food';
-import { todayIso } from '../utils/labels';
 import { openDatePicker } from '../utils/openDatePicker';
 import { hideAppTabbar } from '../utils/tabbar';
 
@@ -21,7 +20,7 @@ interface FormState {
 const emptyForm = (): FormState => ({
   name: '',
   purpose: '',
-  expiresAt: todayIso(),
+  expiresAt: '',
   place: 'fridge',
   note: '',
 });
@@ -30,14 +29,14 @@ function itemToForm(item: FoodItem): FormState {
   return {
     name: item.name,
     purpose: item.purpose ?? '',
-    expiresAt: item.expiresAt,
+    expiresAt: item.expiresAt ?? '',
     place: item.place,
     note: item.note ?? '',
   };
 }
 
 function formatViDate(iso?: string) {
-  if (!iso) return 'Chọn ngày';
+  if (!iso) return 'Không hết hạn';
   const [y, m, d] = iso.split('-');
   if (!y || !m || !d) return iso;
   return `${d}/${m}/${y}`;
@@ -66,7 +65,7 @@ function FoodFormShell({
 
   const openExpiryPicker = () => {
     openDatePicker({
-      value: form.expiresAt,
+      value: form.expiresAt || undefined,
       placeholder: 'Chọn hạn sử dụng',
       onPick: (iso) => patch('expiresAt', iso),
     });
@@ -122,12 +121,23 @@ function FoodFormShell({
           <li>
             <div className="item-content item-input">
               <div className="item-inner">
-                <div className="item-title item-label">Hạn sử dụng *</div>
+                <div className="item-title item-label">Hạn sử dụng</div>
                 <div className="item-input-wrap">
-                  <button type="button" className="ql-job-date-picker" onClick={openExpiryPicker}>
-                    <span>{formatViDate(form.expiresAt)}</span>
-                    <Icon f7="calendar" />
-                  </button>
+                  <div className="ql-food-expiry-field">
+                    <button type="button" className="ql-job-date-picker" onClick={openExpiryPicker}>
+                      <span>{formatViDate(form.expiresAt || undefined)}</span>
+                      <Icon f7="calendar" />
+                    </button>
+                    {form.expiresAt ? (
+                      <button
+                        type="button"
+                        className="ql-food-expiry-clear"
+                        onClick={() => patch('expiresAt', '')}
+                      >
+                        Xóa hạn
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </div>
@@ -176,32 +186,30 @@ export function FoodCreatePage({ f7router }: CreateProps) {
       setError('Nhập tên thực phẩm.');
       return;
     }
-    if (!form.expiresAt.trim()) {
-      setError('Chọn hạn sử dụng.');
-      return;
-    }
 
     setSaving(true);
     setError('');
-    try {
-      addItem({
-        name: form.name,
-        purpose: form.purpose.trim() || undefined,
-        expiresAt: form.expiresAt,
-        place: form.place,
-        note: form.note.trim() || undefined,
-      });
-      f7.toast.show({
-        text: `Đã thêm “${form.name.trim()}”`,
-        position: 'center',
-        closeTimeout: 1800,
-      });
-      f7router.back('/food/', { force: true });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không lưu được.');
-    } finally {
-      setSaving(false);
-    }
+    void (async () => {
+      try {
+        await addItem({
+          name: form.name,
+          purpose: form.purpose.trim() || undefined,
+          expiresAt: form.expiresAt.trim() || undefined,
+          place: form.place,
+          note: form.note.trim() || undefined,
+        });
+        f7.toast.show({
+          text: `Đã thêm “${form.name.trim()}”`,
+          position: 'center',
+          closeTimeout: 1800,
+        });
+        f7router.back('/food/', { force: true });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Không lưu được trên Supabase.');
+      } finally {
+        setSaving(false);
+      }
+    })();
   };
 
   return (
@@ -224,8 +232,23 @@ interface EditProps {
 
 export function FoodEditPage({ f7route, f7router }: EditProps) {
   const id = f7route.params.id ?? '';
-  const { getById } = useFood();
+  const { getById, loading } = useFood();
   const existing = getById(id);
+
+  if (loading && !existing) {
+    return (
+      <Page
+        name="food-edit-loading"
+        onPageBeforeIn={hideAppTabbar}
+        onPageAfterIn={hideAppTabbar}
+      >
+        <AppNavbar slot="fixed" title="Sửa" back backHref="/food/" showThemeToggle={false} />
+        <div className="ql-page-shell">
+          <p className="ql-page-intro">Đang tải từ Supabase…</p>
+        </div>
+      </Page>
+    );
+  }
 
   if (!existing) {
     return (
@@ -274,32 +297,30 @@ function FoodEditForm({
       setError('Nhập tên thực phẩm.');
       return;
     }
-    if (!form.expiresAt.trim()) {
-      setError('Chọn hạn sử dụng.');
-      return;
-    }
 
     setSaving(true);
     setError('');
-    try {
-      saveItem(item.id, {
-        name: form.name,
-        purpose: form.purpose.trim() || undefined,
-        expiresAt: form.expiresAt,
-        place: form.place,
-        note: form.note.trim() || undefined,
-      });
-      f7.toast.show({
-        text: 'Đã lưu thay đổi',
-        position: 'center',
-        closeTimeout: 1600,
-      });
-      onSaved();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không lưu được.');
-    } finally {
-      setSaving(false);
-    }
+    void (async () => {
+      try {
+        await saveItem(item.id, {
+          name: form.name,
+          purpose: form.purpose.trim() || undefined,
+          expiresAt: form.expiresAt.trim() || undefined,
+          place: form.place,
+          note: form.note.trim() || undefined,
+        });
+        f7.toast.show({
+          text: 'Đã lưu thay đổi',
+          position: 'center',
+          closeTimeout: 1600,
+        });
+        onSaved();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Không lưu được trên Supabase.');
+      } finally {
+        setSaving(false);
+      }
+    })();
   };
 
   return (

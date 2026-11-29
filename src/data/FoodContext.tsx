@@ -2,35 +2,59 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
-import { loadFoodItems, saveFoodItems } from '../lib/foodStore';
+import {
+  deleteFoodItem,
+  fetchFoodItems,
+  insertFoodItem,
+  updateFoodItem,
+} from '../lib/foodDb';
 import type { FoodItem, FoodItemInput, FoodPlace } from '../types/food';
-import { createFoodId, sortFoodItems } from '../utils/food';
-import { todayIso } from '../utils/labels';
+import { sortFoodItems } from '../utils/food';
 
 interface FoodContextValue {
   items: FoodItem[];
+  loading: boolean;
+  error: string | null;
+  refresh: () => Promise<void>;
   getById: (id: string) => FoodItem | undefined;
   getByPlace: (place: FoodPlace) => FoodItem[];
   placeCounts: Record<FoodPlace, number>;
-  addItem: (input: FoodItemInput) => FoodItem;
-  saveItem: (id: string, input: FoodItemInput) => FoodItem;
-  removeItem: (id: string) => void;
+  addItem: (input: FoodItemInput) => Promise<FoodItem>;
+  saveItem: (id: string, input: FoodItemInput) => Promise<FoodItem>;
+  removeItem: (id: string) => Promise<void>;
 }
 
 const FoodContext = createContext<FoodContextValue | null>(null);
 
-function persist(items: FoodItem[]) {
-  const next = sortFoodItems(items);
-  saveFoodItems(next);
-  return next;
-}
-
 export function FoodProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<FoodItem[]>(() => loadFoodItems());
+  const [items, setItems] = useState<FoodItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const next = await fetchFoodItems();
+      setItems(next);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Không tải được thực phẩm từ Supabase.';
+      setError(message);
+      console.error('[food]', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const getById = useCallback(
     (id: string) => items.find((item) => item.id === id),
@@ -54,52 +78,34 @@ export function FoodProvider({ children }: { children: ReactNode }) {
     return counts;
   }, [items]);
 
-  const addItem = useCallback((input: FoodItemInput) => {
-    const now = todayIso();
-    const item: FoodItem = {
-      id: input.id ?? createFoodId(),
-      name: input.name.trim(),
-      purpose: input.purpose?.trim() || undefined,
-      expiresAt: input.expiresAt,
-      place: input.place,
-      note: input.note?.trim() || undefined,
-      createdAt: now,
-      updatedAt: now,
-    };
-    setItems((prev) => persist([item, ...prev]));
+  const addItem = useCallback(async (input: FoodItemInput) => {
+    const item = await insertFoodItem(input);
+    setItems((prev) => sortFoodItems([item, ...prev.filter((existing) => existing.id !== item.id)]));
+    setError(null);
     return item;
   }, []);
 
-  const saveItem = useCallback((id: string, input: FoodItemInput) => {
-    const now = todayIso();
-    let saved: FoodItem | undefined;
-    setItems((prev) => {
-      const next = prev.map((item) => {
-        if (item.id !== id) return item;
-        saved = {
-          ...item,
-          name: input.name.trim(),
-          purpose: input.purpose?.trim() || undefined,
-          expiresAt: input.expiresAt,
-          place: input.place,
-          note: input.note?.trim() || undefined,
-          updatedAt: now,
-        };
-        return saved;
-      });
-      return persist(next);
-    });
-    if (!saved) throw new Error('Không tìm thấy thực phẩm để cập nhật.');
-    return saved;
+  const saveItem = useCallback(async (id: string, input: FoodItemInput) => {
+    const item = await updateFoodItem(id, input);
+    setItems((prev) =>
+      sortFoodItems(prev.map((existing) => (existing.id === id ? item : existing))),
+    );
+    setError(null);
+    return item;
   }, []);
 
-  const removeItem = useCallback((id: string) => {
-    setItems((prev) => persist(prev.filter((item) => item.id !== id)));
+  const removeItem = useCallback(async (id: string) => {
+    await deleteFoodItem(id);
+    setItems((prev) => prev.filter((item) => item.id !== id));
+    setError(null);
   }, []);
 
   const value = useMemo<FoodContextValue>(
     () => ({
       items,
+      loading,
+      error,
+      refresh,
       getById,
       getByPlace,
       placeCounts,
@@ -107,7 +113,18 @@ export function FoodProvider({ children }: { children: ReactNode }) {
       saveItem,
       removeItem,
     }),
-    [items, getById, getByPlace, placeCounts, addItem, saveItem, removeItem],
+    [
+      items,
+      loading,
+      error,
+      refresh,
+      getById,
+      getByPlace,
+      placeCounts,
+      addItem,
+      saveItem,
+      removeItem,
+    ],
   );
 
   return <FoodContext.Provider value={value}>{children}</FoodContext.Provider>;

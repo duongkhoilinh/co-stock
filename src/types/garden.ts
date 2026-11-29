@@ -15,6 +15,8 @@ export interface GardenPlant {
   waterEveryDays: number;
   lastWateredAt?: string;
   careTip?: string;
+  /** Public URL or local data URL preview */
+  photoDataUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

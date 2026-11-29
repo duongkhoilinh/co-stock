@@ -563,11 +563,12 @@ function ItemFormShell({
           }}
           onDetected={(result) => {
             if (!result.identified) return;
+            const detection = result as ItemDetectionResult;
 
             if (!reviewDetection) {
               const next = applyDetectionFields(
                 formRef.current,
-                result,
+                detection,
                 categories,
                 locations,
                 'all',
@@ -579,7 +580,7 @@ function ItemFormShell({
 
             const proposals = buildDetectionProposals(
               formRef.current,
-              result,
+              detection,
               categories,
               locations,
             );
@@ -591,7 +592,7 @@ function ItemFormShell({
               });
               return;
             }
-            setDetectionReview({ result, proposals });
+            setDetectionReview({ result: detection, proposals });
           }}
         />
 

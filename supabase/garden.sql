@@ -9,6 +9,7 @@ create table if not exists public.garden_plants (
   water_every_days int not null default 2 check (water_every_days > 0),
   last_watered_at date,
   care_tip text,
+  photo_data_url text,
   created_at date not null default current_date,
   updated_at date not null default current_date
 );

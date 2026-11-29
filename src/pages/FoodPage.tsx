@@ -1,15 +1,11 @@
-import { useMemo, useState } from 'react';
 import { Page, Link } from 'framework7-react';
 import { AppNavbar } from '../components/AppNavbar';
 import { EmptyState } from '../components/EmptyState';
 import { useFood } from '../data/FoodContext';
-import type { FoodPlace } from '../types/food';
 import {
   foodExpiryLabel,
   foodExpiryStatus,
-  foodPlaceDescription,
   foodPlaceLabel,
-  foodPlaceOptions,
 } from '../utils/food';
 import { showAppTabbar } from '../utils/tabbar';
 
@@ -21,13 +17,7 @@ function formatViDate(iso?: string) {
 }
 
 export function FoodPage() {
-  const { items, placeCounts } = useFood();
-  const [filter, setFilter] = useState<FoodPlace | 'all'>('all');
-
-  const visible = useMemo(
-    () => (filter === 'all' ? items : items.filter((item) => item.place === filter)),
-    [filter, items],
-  );
+  const { items, loading, error, refresh } = useFood();
 
   return (
     <Page name="food" onPageBeforeIn={showAppTabbar} onPageAfterIn={showAppTabbar}>
@@ -45,55 +35,38 @@ export function FoodPage() {
         }
       />
 
-      <div className="ql-page-shell">
-        <p className="ql-page-intro">
-          Theo dõi tên, công dụng, hạn sử dụng và vị trí lưu (kệ, tủ lạnh, tủ đông…).
-        </p>
-      </div>
-
-      <div className="ql-loc-rail" role="tablist" aria-label="Lọc theo vị trí">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'all'}
-          className={`ql-loc ql-loc--btn${filter === 'all' ? ' is-active' : ''}`}
-          onClick={() => setFilter('all')}
-        >
-          <p className="ql-loc__count">{items.length} món</p>
-          <h3 className="ql-loc__title">Tất cả</h3>
-          <p className="ql-loc__desc">Mọi vị trí lưu trữ.</p>
-        </button>
-        {foodPlaceOptions.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            role="tab"
-            aria-selected={filter === opt.value}
-            className={`ql-loc ql-loc--btn${filter === opt.value ? ' is-active' : ''}`}
-            onClick={() => setFilter(opt.value as FoodPlace)}
-          >
-            <p className="ql-loc__count">{placeCounts[opt.value as FoodPlace]} món</p>
-            <h3 className="ql-loc__title">{opt.label}</h3>
-            <p className="ql-loc__desc">{foodPlaceDescription[opt.value as FoodPlace]}</p>
-          </button>
-        ))}
-      </div>
-
       <div className="ql-section-head">
-        <h2>{filter === 'all' ? 'Tất cả món' : foodPlaceLabel[filter]}</h2>
+        <h2>Tất cả món</h2>
         <span className="ql-muted" style={{ fontSize: '0.85rem' }}>
-          {visible.length} món
+          {loading ? 'Đang tải…' : `${items.length} món`}
         </span>
       </div>
 
-      {visible.length === 0 ? (
+      {error ? (
+        <div className="ql-page-shell">
+          <p className="ql-form-error">{error}</p>
+          <Link href="#" className="ql-text-link" onClick={() => void refresh()}>
+            Thử lại
+          </Link>
+        </div>
+      ) : null}
+
+      {!error && loading && items.length === 0 ? (
+        <div className="ql-page-shell">
+          <p className="ql-page-intro">Đang tải từ Supabase…</p>
+        </div>
+      ) : null}
+
+      {!error && !loading && items.length === 0 ? (
         <EmptyState
           title="Chưa có thực phẩm"
           description="Thêm món và ghi hạn sử dụng để khỏi quên."
         />
-      ) : (
+      ) : null}
+
+      {items.length > 0 ? (
         <div className="ql-item-stack">
-          {visible.map((item) => {
+          {items.map((item) => {
             const status = foodExpiryStatus(item.expiresAt);
             return (
               <Link
@@ -116,14 +89,14 @@ export function FoodPage() {
                   <p className="ql-food-item__place">{foodPlaceLabel[item.place]}</p>
                 </div>
                 <div className="ql-item__aside">
-                  <p className="ql-item__aside-value ql-mono">{formatViDate(item.expiresAt)}</p>
+                  <p className="ql-item__aside-value ql-mono">
+                    {item.expiresAt ? formatViDate(item.expiresAt) : '—'}
+                  </p>
                   <p
                     className={`ql-item__aside-sub${
-                      status === 'expired'
+                      status === 'expired' || status === 'soon'
                         ? ' ql-item__aside-sub--warn'
-                        : status === 'soon'
-                          ? ' ql-item__aside-sub--warn'
-                          : ' ql-item__aside-sub--ok'
+                        : ' ql-item__aside-sub--ok'
                     }`}
                   >
                     {foodExpiryLabel(item.expiresAt)}
@@ -133,7 +106,7 @@ export function FoodPage() {
             );
           })}
         </div>
-      )}
+      ) : null}
     </Page>
   );
 }

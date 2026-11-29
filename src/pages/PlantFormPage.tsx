@@ -1,10 +1,15 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { Page, List, ListInput, Button, Toolbar, f7 } from 'framework7-react';
 import type { Router } from 'framework7/types';
 import { AppNavbar } from '../components/AppNavbar';
 import { FormSelect } from '../components/FormSelect';
+import { PhotoCapture } from '../components/PhotoCapture';
 import { useGarden } from '../data/GardenContext';
 import type { GardenPlant, PlantKind } from '../types/garden';
+import {
+  detectPlantFromPhoto,
+  type PlantDetectionResult,
+} from '../utils/detectPlant';
 import { plantKindOptions } from '../utils/garden';
 import { hideAppTabbar } from '../utils/tabbar';
 
@@ -13,6 +18,7 @@ interface FormState {
   kind: PlantKind;
   spot: string;
   careTip: string;
+  photoDataUrl?: string;
 }
 
 const emptyForm = (): FormState => ({
@@ -20,6 +26,7 @@ const emptyForm = (): FormState => ({
   kind: 'flower',
   spot: '',
   careTip: '',
+  photoDataUrl: undefined,
 });
 
 function plantToForm(plant: GardenPlant): FormState {
@@ -28,6 +35,17 @@ function plantToForm(plant: GardenPlant): FormState {
     kind: plant.kind,
     spot: plant.spot,
     careTip: plant.careTip ?? '',
+    photoDataUrl: plant.photoDataUrl,
+  };
+}
+
+function applyPlantDetection(form: FormState, result: PlantDetectionResult): FormState {
+  return {
+    ...form,
+    name: result.name || form.name,
+    kind: result.kind || form.kind,
+    careTip: result.careTip || form.careTip,
+    spot: form.spot.trim() ? form.spot : result.spotHint || form.spot,
   };
 }
 
@@ -45,7 +63,7 @@ export function PlantCreatePage({ f7router }: CreateProps) {
     event.preventDefault();
     if (saving) return;
     if (!form.name.trim()) {
-      setError('Nhập tên cây / hoa.');
+      setError('Nhập tên cây / hoa (hoặc chụp ảnh để AI điền).');
       return;
     }
     if (!form.spot.trim()) {
@@ -63,6 +81,7 @@ export function PlantCreatePage({ f7router }: CreateProps) {
           spot: form.spot,
           waterEveryDays: 2,
           careTip: form.careTip.trim() || undefined,
+          photoDataUrl: form.photoDataUrl,
         });
         f7.toast.show({
           text: `Đã thêm “${form.name.trim()}”`,
@@ -160,7 +179,7 @@ function PlantEditForm({
     event.preventDefault();
     if (saving) return;
     if (!form.name.trim()) {
-      setError('Nhập tên cây / hoa.');
+      setError('Nhập tên cây / hoa (hoặc chụp ảnh để AI điền).');
       return;
     }
     if (!form.spot.trim()) {
@@ -179,6 +198,7 @@ function PlantEditForm({
           waterEveryDays: plant.waterEveryDays,
           lastWateredAt: plant.lastWateredAt,
           careTip: form.careTip.trim() || undefined,
+          photoDataUrl: form.photoDataUrl,
         });
         f7.toast.show({
           text: 'Đã lưu thay đổi',
@@ -226,6 +246,9 @@ function PlantFormShell({
   onSubmit,
   submitDisabled = false,
 }: ShellProps) {
+  const formRef = useRef(form);
+  formRef.current = form;
+
   const patch = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     onChange({ ...form, [key]: value });
   };
@@ -256,9 +279,30 @@ function PlantFormShell({
       </Toolbar>
 
       <form id="plant-form" className="ql-form" onSubmit={onSubmit}>
+        <PhotoCapture
+          photoDataUrl={form.photoDataUrl}
+          title="Ảnh cây / hoa"
+          hint="Chụp hoặc chọn ảnh để AI gợi ý tên, loại và mẹo chăm."
+          alt="Ảnh cây hoặc hoa"
+          failHint="Không xác định được rõ — hãy nhập tên và loại thủ công."
+          detect={detectPlantFromPhoto}
+          onPhotoChange={(photoDataUrl) => {
+            const next = { ...formRef.current, photoDataUrl };
+            formRef.current = next;
+            onChange(next);
+          }}
+          onDetected={(result) => {
+            if (!result.identified) return;
+            const detection = result as PlantDetectionResult;
+            const next = applyPlantDetection(formRef.current, detection);
+            formRef.current = next;
+            onChange(next);
+          }}
+        />
+
         <div className="ql-page-shell" style={{ paddingBottom: 8 }}>
           <p className="ql-page-intro">
-            Điền thông tin cơ bản và mẹo chăm sóc theo từng giống.
+            Điền thông tin cơ bản và mẹo chăm sóc theo từng giống — hoặc để AI điền từ ảnh.
           </p>
         </div>
 

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { deleteStoredPhoto, resolvePhotoForSave } from './storage';
 import type {
   GardenJob,
   GardenJobInput,
@@ -20,9 +21,15 @@ type GardenPlantRow = {
   water_every_days: number;
   last_watered_at: string | null;
   care_tip: string | null;
+  photo_data_url: string | null;
   created_at: string;
   updated_at: string;
 };
+
+function normalizePhotoValue(value: string | null | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed || undefined;
+}
 
 type GardenJobRow = {
   id: string;
@@ -52,6 +59,7 @@ function rowToPlant(row: GardenPlantRow): GardenPlant {
     waterEveryDays: Math.max(1, Number(row.water_every_days) || 2),
     lastWateredAt: row.last_watered_at || undefined,
     careTip: row.care_tip?.trim() || undefined,
+    photoDataUrl: normalizePhotoValue(row.photo_data_url),
     createdAt: row.created_at || todayIso(),
     updatedAt: row.updated_at || todayIso(),
   };
@@ -66,6 +74,7 @@ function plantToRow(plant: GardenPlant): GardenPlantRow {
     water_every_days: plant.waterEveryDays,
     last_watered_at: plant.lastWateredAt ?? null,
     care_tip: plant.careTip ?? null,
+    photo_data_url: plant.photoDataUrl ?? null,
     created_at: plant.createdAt,
     updated_at: plant.updatedAt,
   };
@@ -141,14 +150,17 @@ export async function fetchGardenState(): Promise<{
 
 export async function insertGardenPlant(input: GardenPlantInput): Promise<GardenPlant> {
   const now = todayIso();
+  const id = input.id ?? createGardenId('plant');
+  const photoUrl = await resolvePhotoForSave(id, input.photoDataUrl);
   const plant: GardenPlant = {
-    id: input.id ?? createGardenId('plant'),
+    id,
     name: input.name.trim(),
     kind: input.kind,
     spot: input.spot.trim(),
     waterEveryDays: Math.max(1, Number(input.waterEveryDays) || 2),
     lastWateredAt: input.lastWateredAt,
     careTip: input.careTip?.trim() || undefined,
+    photoDataUrl: photoUrl ?? undefined,
     createdAt: now,
     updatedAt: now,
   };
@@ -159,7 +171,10 @@ export async function insertGardenPlant(input: GardenPlantInput): Promise<Garden
     .select('*')
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (photoUrl) await deleteStoredPhoto(photoUrl);
+    throw error;
+  }
   return rowToPlant(data as GardenPlantRow);
 }
 
@@ -178,6 +193,7 @@ export async function updateGardenPlant(
   if (!existing) throw new Error('Không tìm thấy cây / hoa để cập nhật.');
 
   const prev = rowToPlant(existing as GardenPlantRow);
+  const photoUrl = await resolvePhotoForSave(id, input.photoDataUrl, prev.photoDataUrl);
   const next: GardenPlant = {
     ...prev,
     name: input.name.trim(),
@@ -186,6 +202,7 @@ export async function updateGardenPlant(
     waterEveryDays: Math.max(1, Number(input.waterEveryDays) || 2),
     lastWateredAt: input.lastWateredAt,
     careTip: input.careTip?.trim() || undefined,
+    photoDataUrl: photoUrl ?? undefined,
     updatedAt: now,
   };
 
@@ -223,8 +240,17 @@ export async function patchGardenPlant(
 }
 
 export async function deleteGardenPlant(id: string): Promise<void> {
+  const { data: existing } = await supabase
+    .from('garden_plants')
+    .select('photo_data_url')
+    .eq('id', id)
+    .maybeSingle();
+
   const { error } = await supabase.from('garden_plants').delete().eq('id', id);
   if (error) throw error;
+
+  const photo = (existing as { photo_data_url?: string | null } | null)?.photo_data_url;
+  await deleteStoredPhoto(photo);
 }
 
 export async function insertGardenJob(input: GardenJobInput): Promise<GardenJob> {

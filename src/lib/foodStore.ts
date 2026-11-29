@@ -11,21 +11,23 @@ function normalizeFood(raw: unknown): FoodItem | null {
   if (
     typeof item.id !== 'string' ||
     typeof item.name !== 'string' ||
-    typeof item.expiresAt !== 'string' ||
     typeof item.place !== 'string' ||
     !PLACES.has(item.place as FoodPlace)
   ) {
     return null;
   }
+  const expiresAt =
+    typeof item.expiresAt === 'string' && item.expiresAt.trim() ? item.expiresAt : undefined;
+  const fallbackDate = expiresAt || new Date().toISOString().slice(0, 10);
   return {
     id: item.id,
     name: item.name,
     purpose: typeof item.purpose === 'string' && item.purpose.trim() ? item.purpose : undefined,
-    expiresAt: item.expiresAt,
+    expiresAt,
     place: item.place as FoodPlace,
     note: typeof item.note === 'string' && item.note.trim() ? item.note : undefined,
-    createdAt: typeof item.createdAt === 'string' ? item.createdAt : item.expiresAt,
-    updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : item.expiresAt,
+    createdAt: typeof item.createdAt === 'string' ? item.createdAt : fallbackDate,
+    updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : fallbackDate,
   };
 }
 

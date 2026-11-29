@@ -40,20 +40,22 @@ export function daysUntilExpiry(expiresAt: string, today = todayIso()): number {
   return Math.round((b - a) / (1000 * 60 * 60 * 24));
 }
 
-export type FoodExpiryStatus = 'ok' | 'soon' | 'expired';
+export type FoodExpiryStatus = 'ok' | 'soon' | 'expired' | 'none';
 
 export function foodExpiryStatus(
-  expiresAt: string,
+  expiresAt?: string,
   today = todayIso(),
   soonDays = 7,
 ): FoodExpiryStatus {
+  if (!expiresAt?.trim()) return 'none';
   const days = daysUntilExpiry(expiresAt, today);
   if (days < 0) return 'expired';
   if (days <= soonDays) return 'soon';
   return 'ok';
 }
 
-export function foodExpiryLabel(expiresAt: string, today = todayIso()): string {
+export function foodExpiryLabel(expiresAt?: string, today = todayIso()): string {
+  if (!expiresAt?.trim()) return 'Không hết hạn';
   const days = daysUntilExpiry(expiresAt, today);
   if (days < 0) return `Hết hạn ${Math.abs(days)} ngày`;
   if (days === 0) return 'Hết hạn hôm nay';
@@ -64,8 +66,16 @@ export function foodExpiryLabel(expiresAt: string, today = todayIso()): string {
 
 export function sortFoodItems(items: FoodItem[]): FoodItem[] {
   return items.slice().sort((a, b) => {
-    const byExpiry = a.expiresAt.localeCompare(b.expiresAt);
-    if (byExpiry !== 0) return byExpiry;
+    const aExp = a.expiresAt?.trim() || '';
+    const bExp = b.expiresAt?.trim() || '';
+    if (aExp && bExp) {
+      const byExpiry = aExp.localeCompare(bExp);
+      if (byExpiry !== 0) return byExpiry;
+    } else if (aExp && !bExp) {
+      return -1;
+    } else if (!aExp && bExp) {
+      return 1;
+    }
     return a.name.localeCompare(b.name, 'vi');
   });
 }

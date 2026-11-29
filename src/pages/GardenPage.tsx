@@ -158,6 +158,13 @@ export function GardenPage() {
                         <h3>{plant.name}</h3>
                         <p className="ql-garden-plant__spot">{plant.spot}</p>
                       </div>
+                      {plant.photoDataUrl ? (
+                        <img
+                          src={plant.photoDataUrl}
+                          alt=""
+                          className="ql-garden-plant__photo"
+                        />
+                      ) : null}
                     </div>
                     {plant.careTip ? (
                       <p className="ql-garden-plant__tip">{plant.careTip}</p>
